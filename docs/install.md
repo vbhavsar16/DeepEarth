@@ -7,6 +7,17 @@ use (cached in `~/.cache/deepearth`); without one it falls back to numpy.
 
 ## Docker: one command, any machine
 
+:::{note}
+The ready-made image is published with the first release (v1.0). Until then,
+build it once from a clone and use the local name `deepearth` in place of
+`ghcr.io/vbhavsar16/deepearth:latest` in the commands below:
+
+```bash
+git clone https://github.com/vbhavsar16/DeepEarth && cd DeepEarth
+docker build -t deepearth .        # about 5 minutes
+```
+:::
+
 ```bash
 docker run --rm -it -u $(id -u):$(id -g) -v "$PWD":/work \
     ghcr.io/vbhavsar16/deepearth:latest deepearth run model.yaml

@@ -1,7 +1,9 @@
 # Reproducing the published results
 
-Every number and figure in the DeepEarth papers and this manual can be rebuilt
-from this repository.
+The scripts, inputs and raw results behind every benchmark, comparison and
+figure in this manual are in this repository, so each can be rerun and
+rebuilt. The comparison with ASPECT and CitcomCU also needs those two codes
+built locally (below).
 
 ## Where everything lives
 
@@ -11,10 +13,12 @@ GitHub repository
   (`results/`, JSON and JSON Lines) and the scripts that turn them into the
   tables and figures (`benchmarks/paper/`).
 
-Zenodo
+Zenodo (from the first release, v1.0)
 : an archived, citable copy of each release of the code (a DOI per
-  version), and a separate dataset with the large outputs of the paper runs
-  that are too big for the repository (fields, checkpoints, logs).
+  version), and, with each paper, a separate dataset with the large outputs
+  of its runs that are too big for the repository (fields, checkpoints,
+  logs). Neither exists yet; their DOIs will be listed on
+  [Citing DeepEarth](citing.md) and in the papers.
 
 ## Rerunning the benchmarks
 

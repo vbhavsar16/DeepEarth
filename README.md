@@ -18,15 +18,16 @@ viscoplastic convection benchmark.
 ## Install
 
 The manual (`docs/`, built with Sphinx and published to GitHub Pages) has the
-full instructions. The quickest route is the Docker image, which needs
-nothing else installed:
+full instructions. The quickest route is Docker, which needs nothing else
+installed. The ready-made image is published with the first release (v1.0);
+until then build it once from this repository with `docker build -t deepearth .`
+and use `deepearth` as the image name. From v1.0 on:
 
 ```bash
 docker run --rm -it -u $(id -u):$(id -g) -v "$PWD":/work \
     ghcr.io/vbhavsar16/deepearth:latest deepearth run model.yaml
 ```
 
-To build it yourself: `docker build -t deepearth .`
 
 Requirements for a native install: PETSc with petsc4py (MUMPS and hypre recommended), numpy, scipy,
 matplotlib, gmsh (Python API), PyYAML, and h5py for XDMF output.

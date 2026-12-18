@@ -35,7 +35,10 @@ def _split_petsc(argv):
 
 
 def _parser():
-    ap = argparse.ArgumentParser(prog='deepearth', description='deepearth: PETSc-based subduction modelling.')
+    from . import __version__
+    ap = argparse.ArgumentParser(prog='deepearth',
+                                 description='DeepEarth: PETSc-based modelling of subduction zones and mantle convection.')
+    ap.add_argument('--version', action='version', version=f'deepearth {__version__}')
     sub = ap.add_subparsers(dest='cmd', required=True)
     r = sub.add_parser('run', help='run a model from an input file')
     r.add_argument('input')

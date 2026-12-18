@@ -1,10 +1,15 @@
 # Citing DeepEarth
 
-If you use DeepEarth in published work, please cite the software release you used
-(each release has its own DOI on Zenodo; the "Cite all versions" DOI always
-points to the latest) and, once published, the methods paper. The repository's
-`CITATION.cff` holds the details, and GitHub's "Cite this repository" button
-turns it into BibTeX or APA.
+If you use DeepEarth in published work, please cite the software and, once
+published, the methods paper. The repository's `CITATION.cff` holds the
+details, and GitHub's "Cite this repository" button turns it into BibTeX or
+APA.
+
+From the first release (v1.0) on, every release will be archived on Zenodo
+with its own DOI, and a "Cite all versions" DOI will point to the latest; this
+page and `CITATION.cff` will list them. Until then, cite the repository
+(<https://github.com/vbhavsar16/DeepEarth>) with the version (`deepearth
+--version`, or `deepearth.__version__`) and the git commit you used.
 
 DeepEarth builds on earlier work; please cite it too where relevant:
 

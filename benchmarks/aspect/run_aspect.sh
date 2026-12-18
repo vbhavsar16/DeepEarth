@@ -9,7 +9,7 @@ POST="deepearth velocity dump"; CHEAP=200
 case $case in
   tdep) LAW=tdep; A=0.1 ;;
   sdepv) LAW=sdepv; SCHEME=${SCHEME_NL:-"no Advection, iterated defect correction Stokes"}; NLTOL=${NLTOL_NL:-1e-8} ;;
-  solcx) MODEL=SolCxMaterial; POST="SolCxPostprocessor, DeepEarth velocity dump" ;;
+  solcx) MODEL=SolCxMaterial; POST="SolCxPostprocessor, deepearth velocity dump" ;;
 esac
 sed -e "s|@LIB@|$LIB|" -e "s|@OUT@|$d/out|" -e "s|@SCHEME@|$SCHEME|" -e "s|@NLTOL@|$NLTOL|" \
     -e "s|@MODEL@|$MODEL|" -e "s|@LAW@|$LAW|" -e "s|@RA@|$RA|" -e "s|@A@|$A|" -e "s|@STOKES@|$ST|" \

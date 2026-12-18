@@ -14,6 +14,10 @@ may change them (listed here under "Breaking").  The version is set in
   `~/.cache/deepearth`. Input files are unchanged. The `code` field of the
   stored benchmark results (`results/`) was relabelled the same way; their
   numbers are unchanged, and raw run logs keep the old name.
+  CitcomCU binaries built with the SolCx patch before the rename read
+  `SAA_XJUMP`; rebuild them with the current patch (`DEEPEARTH_XJUMP`), and
+  rebuild the ASPECT plugin (`libdeepearth_box`).
+- `deepearth --version`.
 
 ### Added
 - Manual (Sphinx, `docs/`): installation, quick start, cookbooks for every
