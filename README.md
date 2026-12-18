@@ -120,7 +120,9 @@ and any PETSc option (prefix `stokes_`) overrides them.
 With nested structured meshes (`deepearth.gmg.structured_hierarchy`) passed as
 `ParallelStokesProblem(mesh, hierarchy=H)`, the velocity block uses geometric
 multigrid (`velocity_pc='gmg'`) and `auto` switches to the iterative solver
-from 60k unknowns per process. `pc_reuse='never'|'always'|'adaptive'|k` keeps
+from 30k unknowns per process when the finest mesh is regular (largest cell
+at most 4x the area of the smallest). On graded meshes such as subduction
+wedges MUMPS stays faster for longer, so they keep the general 200k limit. `pc_reuse='never'|'always'|'adaptive'|k` keeps
 the preconditioner across Picard iterations or time steps.
 
 Unstructured hierarchies come from DMPlex regular refinement of a coarse

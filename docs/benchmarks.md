@@ -370,6 +370,14 @@ the minimum of Vrms falls outside it, at 41.242 against a lowest code of
 checkpoints (the 64-cell run moved from 1 to 3 MPI processes on restart).
 The summary covers the whole time series across the restarts.
 
+A rerun at 32 cells on 3 MPI processes from the start (Dec 18, 2888 steps,
+8 minutes) reproduces the 32-cell column to the digits shown. Its time series
+is stored in `results/tosi2015/`, and
+`python benchmarks/paper/plot_tosi5a.py results/tosi2015/case5a_p2p1_n32_timeseries.csv out.pdf`
+draws it against the published ranges:
+
+![Tosi et al. (2015) case 5a time series](figures/tosi2015_case5a.png)
+
 ## SolKz: smooth viscosity variation
 
 The viscosity grows as exp(2 B z), by a factor of 1e6 from bottom to top,

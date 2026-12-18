@@ -158,7 +158,7 @@ Linear and nonlinear solvers. Every choice can be overridden by PETSc options (p
 
 | Parameter | Default | Units | Models | Description |
 |---|---|---|---|---|
-| `stokes` | auto |  | all | Linear solver for Stokes solves. auto: direct (MUMPS) up to 200k unknowns per process (60k with a multigrid hierarchy), iterative above, falling back to direct. Choices: auto, direct, iterative. |
+| `stokes` | auto |  | all | Linear solver for Stokes solves. auto: direct (MUMPS) up to 200k unknowns per process (30k with a multigrid hierarchy on a regular mesh), iterative above, falling back to direct. Choices: auto, direct, iterative. |
 | `coupled` | auto |  | kinematic_slab, box, convection, vk2008 | Linear solver inside the coupled nonlinear (velocity, pressure, temperature) solve. auto: block-direct below 200k Stokes unknowns, else block-iterative. Choices: auto, direct, block-direct, block-iterative, iterative. |
 | `krylov` | fgmres |  | all | Outer Krylov method of the iterative Stokes solver (any PETSc KSP type). |
 | `velocity_preconditioner` | auto |  | all | Velocity block: hypre (BoomerAMG), gmg (geometric multigrid), gamg, lu or any PETSc PC type. auto: gmg when a mesh hierarchy exists, else hypre (gamg on GPUs). |

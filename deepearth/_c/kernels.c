@@ -56,9 +56,13 @@ static void row_entries2(i64 ne, const i64 *eptr, const i64 *ed, const i64 *rowo
   *rp_out = rp; *rk_out = rk; *re_out = re;
 }
 
+/* perm is int64, or int32 when perm32 != 0 (half the memory traffic; the
+ * caller checks that every slot fits). */
+#define PERM_SET(idx, v) do { if (perm32) ((int32_t *)perm)[idx] = (int32_t)(v); \
+                              else ((i64 *)perm)[idx] = (v); } while (0)
 i64 csr_build(i64 ne, const i64 *eptr, const i64 *ed, const i64 *poff, i64 nl,
               const i64 *l2g, const i64 *rowof, i64 nrows,
-              i64 *indptr, i64 *cols_g, i64 *cols_l, i64 *perm) {
+              i64 *indptr, i64 *cols_g, i64 *cols_l, void *perm, int perm32) {
   i64 *rp, *rk, *re;
   row_entries2(ne, eptr, ed, rowof, nrows, &rp, &rk, &re);
   i64 *mark = malloc((nl > 0 ? nl : 1) * sizeof(i64));
@@ -76,7 +80,7 @@ i64 csr_build(i64 ne, const i64 *eptr, const i64 *ed, const i64 *poff, i64 nl,
       i64 nd = eptr[e + 1] - eptr[e];
       for (i64 i = 0; i < nd; i++)
         if (rowof[ed[eptr[e] + i]] < 0)
-          for (i64 j = 0; j < nd; j++) perm[poff[e] + i * nd + j] = -1;
+          for (i64 j = 0; j < nd; j++) PERM_SET(poff[e] + i * nd + j, -1);
     }
   }
   for (i64 r = 0; r < nrows; r++) {
@@ -104,8 +108,10 @@ i64 csr_build(i64 ne, const i64 *eptr, const i64 *ed, const i64 *poff, i64 nl,
     if (perm)
       for (i64 t = rp[r]; t < rp[r + 1]; t++) {
         i64 e = re[t], k = rk[t], nd = eptr[e + 1] - eptr[e], i = k - eptr[e];
-        i64 *out = perm + poff[e] + i * nd;
-        for (i64 j = 0; j < nd; j++) out[j] = slot[ed[eptr[e] + j]];
+        const i64 o = poff[e] + i * nd;
+        const i64 *ee = ed + eptr[e];
+        if (perm32) { int32_t *out = (int32_t *)perm + o; for (i64 j = 0; j < nd; j++) out[j] = (int32_t)slot[ee[j]]; }
+        else { i64 *out = (i64 *)perm + o; for (i64 j = 0; j < nd; j++) out[j] = slot[ee[j]]; }
       }
     nnz += u;
   }
@@ -116,58 +122,61 @@ i64 csr_build(i64 ne, const i64 *eptr, const i64 *ed, const i64 *poff, i64 nl,
 /* Stokes system and preconditioner in one pass: the velocity block is formed
  * once and added to both; [0 B^T; B 0] goes to A only, -Mp(winv) to P only.
  * A and P share one CSR pattern (perm). */
-void stokes_add2(i64 ne, i64 nq, i64 nvl, i64 npl, const double *dN, const double *weta,
-                 const double *wdet, const double *winv, const double *Np,
-                 const i64 *perm, double *dataA, double *dataP) {
-  const i64 nd = 2 * nvl + npl, nu = 2 * nvl;
-  double *K = malloc(nd * nd * sizeof(double));
-  double *M = malloc((npl * npl > 0 ? npl * npl : 1) * sizeof(double));
-  for (i64 e = 0; e < ne; e++) {
-    memset(K, 0, nd * nd * sizeof(double));
-    memset(M, 0, npl * npl * sizeof(double));
-    for (i64 q = 0; q < nq; q++) {
-      const double *g = dN + ((e * nq + q) * nvl) * 2;
-      const double w = weta[e * nq + q], wd = wdet[e * nq + q], wi = winv[e * nq + q];
-      for (i64 a = 0; a < nvl; a++) {
-        const double gax = w * g[2 * a], gaz = w * g[2 * a + 1];
-        double *Kx = K + a * nd, *Kz = K + (nvl + a) * nd;
-        for (i64 b = 0; b < nvl; b++) {
-          const double gbx = g[2 * b], gbz = g[2 * b + 1];
-          const double xx = gax * gbx, zz = gaz * gbz;
-          Kx[b] += 2 * xx + zz;
-          Kz[nvl + b] += xx + 2 * zz;
-          Kx[nvl + b] += gaz * gbx;
-          Kz[b] += gax * gbz;
-        }
-      }
-      for (i64 i = 0; i < npl; i++) {
-        const double l = -wd * Np[q * npl + i];
-        double *Kp = K + (nu + i) * nd;
-        for (i64 b = 0; b < nvl; b++) {
-          Kp[b] += l * g[2 * b];
-          Kp[nvl + b] += l * g[2 * b + 1];
-        }
-        for (i64 j = 0; j < npl; j++) M[i * npl + j] -= wi * Np[q * npl + i] * Np[q * npl + j];
-      }
-    }
-    for (i64 i = 0; i < npl; i++)            /* B^T = transpose of the pressure rows */
-      for (i64 b = 0; b < nu; b++) K[b * nd + nu + i] = K[(nu + i) * nd + b];
-    const i64 *pe = perm + e * nd * nd;
-    for (i64 a = 0; a < nd; a++) {
-      const i64 *pr = pe + a * nd;
-      if (pr[0] < 0) continue;               /* row not mine (whole row is -1) */
-      const double *Kr = K + a * nd;
-      if (a < nu) {
-        for (i64 b = 0; b < nu; b++) { dataA[pr[b]] += Kr[b]; dataP[pr[b]] += Kr[b]; }
-        for (i64 b = nu; b < nd; b++) dataA[pr[b]] += Kr[b];
-      } else {
-        for (i64 b = 0; b < nu; b++) dataA[pr[b]] += Kr[b];
-        for (i64 b = nu; b < nd; b++) dataP[pr[b]] += M[(a - nu) * npl + (b - nu)];
-      }
-    }
-  }
-  free(K); free(M);
+#define STOKES_ADD2(NAME, PT) \
+void NAME(i64 ne, i64 nq, i64 nvl, i64 npl, const double *dN, const double *weta, \
+                 const double *wdet, const double *winv, const double *Np, \
+                 const PT *perm, double *dataA, double *dataP) { \
+  const i64 nd = 2 * nvl + npl, nu = 2 * nvl; \
+  double *K = malloc(nd * nd * sizeof(double)); \
+  double *M = malloc((npl * npl > 0 ? npl * npl : 1) * sizeof(double)); \
+  for (i64 e = 0; e < ne; e++) { \
+    memset(K, 0, nd * nd * sizeof(double)); \
+    memset(M, 0, npl * npl * sizeof(double)); \
+    for (i64 q = 0; q < nq; q++) { \
+      const double *g = dN + ((e * nq + q) * nvl) * 2; \
+      const double w = weta[e * nq + q], wd = wdet[e * nq + q], wi = winv[e * nq + q]; \
+      for (i64 a = 0; a < nvl; a++) { \
+        const double gax = w * g[2 * a], gaz = w * g[2 * a + 1]; \
+        double *Kx = K + a * nd, *Kz = K + (nvl + a) * nd; \
+        for (i64 b = 0; b < nvl; b++) { \
+          const double gbx = g[2 * b], gbz = g[2 * b + 1]; \
+          const double xx = gax * gbx, zz = gaz * gbz; \
+          Kx[b] += 2 * xx + zz; \
+          Kz[nvl + b] += xx + 2 * zz; \
+          Kx[nvl + b] += gaz * gbx; \
+          Kz[b] += gax * gbz; \
+        } \
+      } \
+      for (i64 i = 0; i < npl; i++) { \
+        const double l = -wd * Np[q * npl + i]; \
+        double *Kp = K + (nu + i) * nd; \
+        for (i64 b = 0; b < nvl; b++) { \
+          Kp[b] += l * g[2 * b]; \
+          Kp[nvl + b] += l * g[2 * b + 1]; \
+        } \
+        for (i64 j = 0; j < npl; j++) M[i * npl + j] -= wi * Np[q * npl + i] * Np[q * npl + j]; \
+      } \
+    } \
+    for (i64 i = 0; i < npl; i++)            /* B^T = transpose of the pressure rows */ \
+      for (i64 b = 0; b < nu; b++) K[b * nd + nu + i] = K[(nu + i) * nd + b]; \
+    const PT *pe = perm + e * nd * nd; \
+    for (i64 a = 0; a < nd; a++) { \
+      const PT *pr = pe + a * nd; \
+      if (pr[0] < 0) continue;               /* row not mine (whole row is -1) */ \
+      const double *Kr = K + a * nd; \
+      if (a < nu) { \
+        for (i64 b = 0; b < nu; b++) { dataA[pr[b]] += Kr[b]; dataP[pr[b]] += Kr[b]; } \
+        for (i64 b = nu; b < nd; b++) dataA[pr[b]] += Kr[b]; \
+      } else { \
+        for (i64 b = 0; b < nu; b++) dataA[pr[b]] += Kr[b]; \
+        for (i64 b = nu; b < nd; b++) dataP[pr[b]] += M[(a - nu) * npl + (b - nu)]; \
+      } \
+    } \
+  } \
+  free(K); free(M); \
 }
+STOKES_ADD2(stokes_add2, i64)
+STOKES_ADD2(stokes_add2_32, int32_t)
 
 /* ---------------------------------------------------------------------------
  * Coupled Stokes + energy kernels (deepearth/coupled.py).  Element unknowns
@@ -336,4 +345,48 @@ void coupled_jac(i64 ne, i64 nq, i64 nb, i64 npl, const double *dN, const double
     }
   }
   free(K); free(Kn); free(M); free(gv);
+}
+
+/* ---------------------------------------------------------------------------
+ * Dirichlet bookkeeping on the CSR entries of my rows (ParallelStokesProblem
+ * ._bc_masks): isbc[l] marks local dofs with a Dirichlet value.  An entry is
+ * killed when its row or column is a Dirichlet dof, is a diagonal entry when
+ * its row is one and its global column equals the row's global number, and is
+ * lifted (moved to the right-hand side) when only its column is one.
+ * With out == NULL only the three counts are returned (counts[0..2]).
+ */
+void bc_classify(i64 nrows, const int32_t *indptr, const int32_t *cols_g, const int32_t *col_loc,
+                 const i64 *row_loc, const unsigned char *isbc, i64 rstart, i64 *counts,
+                 i64 *kill, i64 *diag, i64 *lift, i64 *lift_rows, i64 *lift_cols) {
+  i64 nk = 0, nd = 0, nl = 0;
+  for (i64 r = 0; r < nrows; r++) {
+    const int rb = isbc[row_loc[r]];
+    for (i64 s = indptr[r]; s < indptr[r + 1]; s++) {
+      const int cb = isbc[col_loc[s]];
+      if (rb | cb) { if (kill) kill[nk] = s; nk++; }
+      if (rb && cols_g[s] == r + rstart) { if (diag) diag[nd] = s; nd++; }
+      if (cb && !rb) {
+        if (lift) { lift[nl] = s; lift_rows[nl] = r; lift_cols[nl] = col_loc[s]; }
+        nl++;
+      }
+    }
+  }
+  counts[0] = nk; counts[1] = nd; counts[2] = nl;
+}
+
+/* Entries of the CSR pattern whose row and column are both local dofs >= nu
+ * (the pressure-pressure block): rowcount[r] per row, and with idx != NULL
+ * their positions in the full value array.  Returns the number of entries. */
+i64 csr_subblock(i64 nrows, const int32_t *indptr, const int32_t *col_loc, const i64 *row_loc,
+                 i64 nu, i64 *rowcount, i64 *idx) {
+  i64 n = 0;
+  for (i64 r = 0; r < nrows; r++) {
+    i64 c = 0;
+    if (row_loc[r] >= nu)
+      for (i64 s = indptr[r]; s < indptr[r + 1]; s++)
+        if (col_loc[s] >= nu) { if (idx) idx[n + c] = s; c++; }
+    if (rowcount) rowcount[r] = c;
+    n += c;
+  }
+  return n;
 }

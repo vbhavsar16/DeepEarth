@@ -14,18 +14,20 @@ The raw output is in `results/comparison/`, and every table is in `results/compa
 
 | problem | vs CitcomCU (1 core, equal accuracy) | vs ASPECT 3.0 (1 core, equal accuracy) |
 |---|---|---|
-| isoviscous | 25-600x faster (3-23x per y-layer, see below) | DeepEarth 1.5-2.1x faster at 1e-2 to 1e-4 and at 1e-7; ASPECT 1.1-1.4x faster between 1e-5 and 1e-6 |
-| T-dependent viscosity (1e4) | 200-1300x faster (13-24x per y-layer) | **DeepEarth 1.2-2.3x faster at every accuracy** (1.8x at 1e-6) |
-| power law, n = 3 (CitcomCU SDEPV) | 260x faster at 1e-2 (13x per y-layer) | **DeepEarth 3-4.4x faster** (Newton vs ASPECT's best setting) |
-| SolCx, 1e6 viscosity jump (analytic) | 500-4700x faster (28-74x per y-layer) | **DeepEarth 1.1-2.2x faster at every accuracy** (2.2x at 1e-6) |
+| isoviscous | 38-3200x faster (4-65x per y-layer, see below) | DeepEarth 1.0-3.4x faster above errors of 3e-5 and below 1e-6; ASPECT up to 1.4x faster in between (DeepEarth's meshes step from 32 to 64 cells there) |
+| T-dependent viscosity (1e4) | 220-1000x faster (14-19x per y-layer) | **DeepEarth 1.0-2.4x faster** (1.9x at 1e-6), except near 3e-4 where ASPECT is 1.2x faster |
+| power law, n = 3 (CitcomCU SDEPV) | 260-2500x faster (14-53x per y-layer) | **DeepEarth 2.1-4.0x faster** (Newton vs ASPECT's best nonlinear tolerance at each accuracy) |
+| SolCx, 1e6 viscosity jump (analytic) | 470-3900x faster (26-62x per y-layer) | **DeepEarth 1.0-1.85x faster at every accuracy** (1.8x at 1e-6) |
+
+Ratios are read off the Pareto fronts at 25 target errors (panel g). DeepEarth's single-core points were rerun on Dec 18 after the `auto` solver change (GMG from 30k unknowns on regular meshes); ASPECT's and CitcomCU's are from Dec 11. Times below about 0.1 s vary by up to 60 % between runs on these shared machines.
 
 On 4 cores at 592k unknowns DeepEarth is 1.7-2.4x faster than ASPECT: isoviscous 2.2-2.3 s vs 4.0 s, SolCx 2.5-3.1 s vs 6.0 s. Both are much faster than CitcomCU on the same number of cores, at equal resolution.
 
 These are the honest conclusions:
 
 1. **DeepEarth beats CitcomCU in every case by a wide margin.** This holds even when CitcomCU is credited with a hypothetical perfect 2D mode (its time divided by its number of y-layers).
-2. **DeepEarth beats ASPECT on the nonlinear problem by 3-4x.** This comes from the Newton solver.
-3. **On linear problems DeepEarth beats ASPECT at almost every accuracy,** and is 1.5-2.2x faster at the large sizes a paper run uses. The gain comes from PETSc: a geometric-multigrid velocity block (PCMG with Galerkin coarse operators, Chebyshev/Jacobi smoothing) inside a Schur-complement field split, compiled assembly into persistent matrices, a Q2-Q1 quadrilateral element, and ASPECT's own linear tolerance (1e-7) for both codes. The one band where ASPECT is still faster is the isoviscous case at errors of 1e-5 to 1e-6 (about 10k-40k unknowns), where DeepEarth's 'auto' picks the direct solver. Measured there, the GMG solver is already 1.3-2x faster than MUMPS from about 10k unknowns (n = 64 isoviscous: 0.38-0.43 s against 0.64-0.88 s direct, against ASPECT's 0.42 s), so lowering 'auto''s direct limit on structured hierarchies would close it; the limit also governs graded wedge meshes, where MUMPS stays faster, so it is left unchanged: on the wvk2023 wedge with a 3-level hierarchy (Dec 17, after the fix) MUMPS takes 0.10 / 0.41 / 2.6 s at 15k / 46k / 168k unknowns against GMG's 0.21 / 0.83 / 4.5 s (54-57 iterations). Both choices stay user-selectable (`solver: direct|iterative`).
+2. **DeepEarth beats ASPECT on the nonlinear problem by 2-4x.** This comes from the Newton solver.
+3. **On linear problems DeepEarth beats ASPECT at almost every accuracy,** and is about 1.8x faster at the large sizes a paper run uses (1e-6, variable viscosity). The gain comes from PETSc: a geometric-multigrid velocity block (PCMG with Galerkin coarse operators, Chebyshev/Jacobi smoothing) inside a Schur-complement field split, compiled assembly into persistent matrices, a Q2-Q1 quadrilateral element, and ASPECT's own linear tolerance (1e-7) for both codes. Until Dec 17, `auto` kept MUMPS up to 60k unknowns with a hierarchy, which made ASPECT up to 1.4x faster on the isoviscous box at 1e-5 to 1e-6. Since Dec 18 `auto` switches to GMG from 30k unknowns on regular meshes (n = 64 isoviscous: 0.36 s instead of 0.67 s). ASPECT is still up to 1.4x faster on the isoviscous box between 3e-5 and 1e-6, because DeepEarth's uniform meshes jump from 32 cells (1.5e-5) to 64 cells (1.9e-6) there. Graded wedge meshes keep MUMPS up to 200k unknowns: on the wvk2023 wedge with a 3-level hierarchy, MUMPS takes 0.10 / 0.41 / 2.6 s at 15k / 46k / 168k unknowns against GMG's 0.21 / 0.83 / 4.5 s (54-57 iterations). Both choices stay user-selectable (`solver: direct|iterative`).
 
 ## Problems
 
@@ -56,7 +58,7 @@ Time is the cost of the solve, including assembly:
 
 Each code is run at the settings that make it fast:
 
-- **deepearth:** 'auto' solver with the structured mesh hierarchy. That is direct (MUMPS) up to 60k unknowns per core, and above that FGMRES with an upper Schur preconditioner (A as the preconditioning matrix, the viscosity-weighted pressure mass matrix for the Schur complement): geometric multigrid on the velocity block and BoomerAMG on the cell-harmonic Mp/η. Linear tolerance 1e-7, the same as ASPECT; for the T-dependent case 1e-8 points are added at n = 128 and 256, because at 1e-7 the Q2 solve at n = 256 stops before reaching its discretisation error (1.45e-6 against 5.5e-7). Both P2-P1 triangles and Q2-Q1 quads are shown. On 2 and 4 cores it is iterative. The power law uses Newton from a cold start with rtol 1e-8.
+- **deepearth:** 'auto' solver with the structured mesh hierarchy. That is direct (MUMPS) up to 30k unknowns per core (60k before Dec 18), and above that FGMRES with an upper Schur preconditioner (A as the preconditioning matrix, the viscosity-weighted pressure mass matrix for the Schur complement): geometric multigrid on the velocity block and BoomerAMG on the cell-harmonic Mp/η. Linear tolerance 1e-7, the same as ASPECT; for the T-dependent case 1e-8 points are added at n = 128 and 256, because at 1e-7 the Q2 solve at n = 256 stops before reaching its discretisation error (1.45e-6 against 5.5e-7). Both P2-P1 triangles and Q2-Q1 quads are shown. On 2 and 4 cores it is iterative. The power law uses Newton from a cold start with rtol 1e-8.
 - **ASPECT:** `block AMG`, linear tolerance 1e-7. The power law uses `iterated defect correction Stokes` (Newton) at nonlinear tolerances 1e-3, 1e-4 and 1e-5, and the best one is used.
 - **CitcomCU:** accuracy 1e-4 (tighter does not change the error), multigrid, SDEPV misfit 1e-3 (its default).
 

@@ -193,3 +193,33 @@ We have **not** run CitcomCU or ASPECT yet, so there is no head-to-head
 number here. The fair first comparison is the multi-sinker/SolCx Stokes
 solve, and it needs the robust iterative Schur solver from §4 first. In
 2D at benchmark sizes, our direct-solver path is already the fast option.
+
+## Direct or iterative: where `auto` switches (December 18, 2026)
+
+With a geometric-multigrid hierarchy, `solver='auto'` used to keep MUMPS up to
+60k unknowns per process everywhere. That limit came from the graded
+subduction wedges, where MUMPS wins for longer. On regular box meshes the
+crossover comes much earlier. Here are serial timings of the Stokes solve
+(seconds, PETSc 3.19, P2-P1 unless noted, GMG with a Krylov rtol of 1e-8, best of 2):
+
+| unknowns | iso MUMPS | iso GMG | SolCx MUMPS | SolCx GMG | T-dep MUMPS | T-dep GMG | Q2-Q1 iso MUMPS | Q2-Q1 iso GMG |
+|---:|---:|---:|---:|---:|---:|---:|---:|---:|
+| 9.5k | 0.083 | 0.090 | 0.121 | 0.089 | 0.086 | 0.115 | 0.093 | 0.079 |
+| 21k | 0.241 | 0.165 | 0.352 | 0.213 | 0.228 | 0.269 | 0.271 | 0.193 |
+| 38k | 0.511 | 0.375 | 0.560 | 0.401 | 0.490 | 0.551 | 0.580 | 0.359 |
+| 84k | 1.416 | 1.060 | 1.367 | 0.989 | 1.395 | 0.975 | 1.732 | 1.082 |
+| 149k | 3.247 | 1.534 | 3.234 | 2.560 | | | | |
+
+Both solvers reach the same discretisation error. `auto` now treats a mesh as
+regular when its largest cell is at most 4 times the area of its smallest
+(`deepearth.solvers.is_regular`; uniform boxes, and boundary-layer grading up
+to about 0.6). On regular meshes it switches to GMG from 30k unknowns per
+process. Graded meshes are different: on the Wilson & van Keken (2023) wedge
+with a 3-level hierarchy (area ratios of 40 to 170 and more), MUMPS takes
+0.10 / 0.41 / 2.6 s at 15k / 46k / 168k unknowns against GMG's 0.21 / 0.83 /
+4.5 s (54-57 iterations). So graded meshes now keep the general limit of 200k
+unknowns per process, as without a hierarchy (before: 60k). The coupled (u, p, T)
+solver's `auto` is unchanged. The December 11 and 17 code-comparison runs
+used the old 60k limit; at 30-60k unknowns the new choice is about 1.4x faster
+on the isoviscous and SolCx boxes and about 10% slower with the 1e4
+T-dependent viscosity.

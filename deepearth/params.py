@@ -301,7 +301,8 @@ SCHEMA = {
     },
     'solver': {
         'stokes': P('str', 'auto', 'Linear solver for Stokes solves. auto: direct (MUMPS) up to 200k unknowns '
-                    'per process (60k with a multigrid hierarchy), iterative above, falling back to direct.',
+                    'per process (30k with a multigrid hierarchy on a regular mesh), '
+                    'iterative above, falling back to direct.',
                     choices=('auto', 'direct', 'iterative')),
         'coupled': P('str', 'auto', 'Linear solver inside the coupled nonlinear (velocity, pressure, '
                      'temperature) solve. auto: block-direct below 200k Stokes unknowns, else block-iterative.',

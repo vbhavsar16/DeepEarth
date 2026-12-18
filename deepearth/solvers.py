@@ -32,19 +32,42 @@ DIRECT = {'ksp_type': 'preonly', 'pc_type': 'lu', 'pc_factor_mat_solver_type': '
 SOLVERS = ('auto', 'direct', 'iterative')
 
 
-AUTO_DIRECT_MAX_DOFS_GMG = 60_000     # with a geometric-multigrid hierarchy
+AUTO_DIRECT_MAX_DOFS_GMG = 30_000     # with a geometric-multigrid hierarchy on a regular mesh
+# Regular: all cells within a factor REGULAR_AREA_RATIO in area (uniform or
+# mildly graded boxes).  Measured Dec 18 2026 (serial, PETSc 3.19, P2-P1,
+# rtol 1e-8; docs/performance.md): GMG overtakes MUMPS at ~10-20k unknowns
+# for isoviscous and SolCx boxes (1.4x at 38k, 1.3-2x at 84-149k), ~5k for
+# Q2-Q1, and ~40-80k with a 1e4 T-dependent viscosity.  On graded meshes
+# MUMPS stays ahead much longer (wvk2023 wedge, 3-level hierarchy: MUMPS
+# 0.10 / 0.41 / 2.6 s against GMG 0.21 / 0.83 / 4.5 s at 15k / 46k / 168k),
+# so they keep the general AUTO_DIRECT_MAX_DOFS limit.
+REGULAR_AREA_RATIO = 4.0
 
 
-def choose(solver, ndof, size=1, gmg=False):
+def choose(solver, ndof, size=1, gmg=False, regular=False):
     """Resolve 'auto' to 'direct' or 'iterative' for a system of ``ndof``
     unknowns spread over ``size`` processes (``gmg``: a nested mesh hierarchy
-    is available, which makes the iterative solver pay off earlier)."""
+    is available, which makes the iterative solver pay off earlier;
+    ``regular``: its finest mesh has near-uniform cells, see is_regular)."""
     if solver not in SOLVERS:
         raise ValueError(f'unknown linear solver {solver!r}; choose one of {SOLVERS}')
     if solver != 'auto':
         return solver
-    limit = AUTO_DIRECT_MAX_DOFS_GMG if gmg else AUTO_DIRECT_MAX_DOFS
+    limit = AUTO_DIRECT_MAX_DOFS_GMG if (gmg and regular) else AUTO_DIRECT_MAX_DOFS
     return 'direct' if ndof / max(size, 1) <= limit else 'iterative'
+
+
+def is_regular(mesh, comm=None, ratio=REGULAR_AREA_RATIO):
+    """True if the largest cell of ``mesh`` (over all processes of ``comm``)
+    is at most ``ratio`` times the area of the smallest one."""
+    import numpy as np
+    a = np.asarray(mesh.wdet).sum(axis=1)
+    lo, hi = (float(a.min()), float(a.max())) if len(a) else (np.inf, 0.0)
+    if comm is not None and comm.getSize() > 1:
+        from .distributed import allreduce_max
+        hi, mlo = allreduce_max([hi, -lo], comm)
+        lo = -mlo
+    return bool(lo > 0 and hi <= ratio * lo)
 
 
 def _mgs():

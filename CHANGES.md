@@ -19,6 +19,19 @@ may change them (listed here under "Breaking").  The version is set in
   rebuild the ASPECT plugin (`libdeepearth_box`).
 - `deepearth --version`.
 
+### Changed
+- `solver: auto` with a multigrid hierarchy switches to the iterative Stokes
+  solver from 30k unknowns per process on regular meshes (largest cell at most
+  4x the smallest; was 60k), where GMG overtakes MUMPS much earlier. On
+  graded meshes such as subduction wedges MUMPS stays faster, so they now
+  keep the general 200k limit (was 60k). Measurements in docs/performance.md.
+
+- First Stokes assembly about 1.8x faster (2.36M unknowns, one core: 7.3 s
+  -> 3.9 s; emulated device path 7.3-8.5 s -> 4.7 s): the element-to-CSR map
+  is int32 (half the memory traffic, no conversion for the GPU), Dirichlet
+  bookkeeping and the pressure block's pattern are compiled, and serial
+  matrices are created on DeepEarth's CSR arrays without a copy.
+
 ### Added
 - Manual (Sphinx, `docs/`): installation, quick start, cookbooks for every
   template, user guide, verification, API reference and a maintainer release

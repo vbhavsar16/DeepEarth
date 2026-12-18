@@ -76,12 +76,15 @@ def run(n, eta_B=1e6, xc=0.5, options=None, errors=True, return_solution=False, 
 
 def quadrature_errors(m, u, p, eta_B=1e6, xc=0.5):
     """Absolute L2 errors of velocity and mean-free pressure on the quadrature
-    points of the mesh (P2 velocity, P1 pressure interpolated exactly)."""
+    points of the mesh (P2-P1 or Q2-Q1, interpolated exactly)."""
     X, Z = m.xq[..., 0], m.xq[..., 1]
     ue, we, pe = exact(X, Z, eta_B, xc)
-    from ..fem import LQ
+    if getattr(m, 'npl', 3) == 4:                  # Q2-Q1 quadrilaterals
+        from ..quad import LQ
+    else:
+        from ..fem import LQ
     uq = m.at_quad(u)
-    pq = np.einsum('qa,ea->eq', LQ, p[m.cells[:, :3]])
+    pq = np.einsum('qa,ea->eq', LQ, p[m.cells[:, :LQ.shape[1]]])
     w = m.wdet
     vol = w.sum()
     pq = pq - (w * pq).sum() / vol

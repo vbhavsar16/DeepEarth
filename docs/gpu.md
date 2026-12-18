@@ -156,5 +156,26 @@ preconditioner and are kept only for the record: `results/gpu/colab_t4.jsonl`
 The device path is exercised in the test suite with a CPU matrix type standing in for
 the GPU type (`tests/test_fast_paths.py::test_device_code_path`), and GPU assembly is
 checked by emulation on the CPU (`tests/test_assembly_kernels.py`). Both have now run
-on a real GPU (above). Next: GPU multigrid setup and a faster symbolic phase, then a
-bigger GPU (A100/H100) and multi-GPU runs on a rented or allocated node.
+on a real GPU (above).
+
+**Dec 18: faster first assembly.** The symbolic phase and the matrix
+creation were the CPU part of the GPU run's first assembly (7.5-8.4 s on the
+Colab T4 host). On the dev machine at n = 512 (2.36M unknowns) the first
+assembly went from 7.3 s to 3.9 s on the host path and from 7.3-8.5 s to
+4.7 s on the emulated device path: the element-to-CSR map is now int32 (it
+was int64 and converted for the GPU), the Dirichlet bookkeeping and the
+pressure block's pattern are compiled kernels, and serial matrices are
+created on DeepEarth's CSR arrays (MatCreateSeqAIJWithArrays) instead of
+being copied row by row. A Colab rerun will give the T4 numbers.
+
+**Next: the GPU multigrid setup (4.7 s at n = 512).** The `-log_view` of the
+Dec 17 run (`results/gpu/colab_t4_2026-12-17/log_cuda.txt`) shows where it
+goes: PCSetUpOnBlocks 4.7 s with 122 host-to-device and 101 device-to-host
+copies (0.78 GB and 0.42 GB), the Galerkin MatPtAP symbolic phase 1.1 s (it
+copies 0.27 GB back to the host), and MatCreateSubMatrix 0.9 s, which pulls
+0.59 GB to the host to extract the velocity block from A. Candidates:
+assemble the velocity block directly on the device (as the pressure block
+already is) instead of extracting it, re-discretise the coarse levels on the
+device instead of forming Galerkin products, and keep the prolongations on
+the device. Each needs a GPU to measure, so they wait for the next Colab or
+allocated GPU session; then a bigger GPU (A100/H100) and multi-GPU runs.

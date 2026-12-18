@@ -38,9 +38,17 @@ def _load():
         D = P(np.float64, flags='C_CONTIGUOUS')
         V = ctypes.c_void_p
         lib.csr_build.restype = i64
-        lib.csr_build.argtypes = [i64, I, I, I, i64, I, I, i64, I, V, V, V]
+        I32 = P(np.int32, flags='C_CONTIGUOUS')
+        U8 = P(np.uint8, flags='C_CONTIGUOUS')
+        lib.csr_build.argtypes = [i64, I, I, I, i64, I, I, i64, I, V, V, V, ctypes.c_int]
         lib.stokes_add2.restype = None
         lib.stokes_add2.argtypes = [i64, i64, i64, i64, D, D, D, D, D, I, D, D]
+        lib.stokes_add2_32.restype = None
+        lib.stokes_add2_32.argtypes = [i64, i64, i64, i64, D, D, D, D, D, I32, D, D]
+        lib.bc_classify.restype = None
+        lib.bc_classify.argtypes = [i64, I32, I32, I32, I, U8, i64, I, V, V, V, V, V]
+        lib.csr_subblock.restype = i64
+        lib.csr_subblock.argtypes = [i64, I32, I32, I, i64, V, V]
         lib.coupled_qp.restype = None
         lib.coupled_qp.argtypes = [i64, i64, i64, D, D, D, D, D, D, D, D, D]
         lib.coupled_res.restype = None
@@ -58,14 +66,15 @@ def available():
     return _load() is not None
 
 
-def csr_build(edofs, l2g, rowof, nrows, perm=True):
+def csr_build(edofs, l2g, rowof, nrows, perm=True, perm32=False):
     """Linear-time CSR pattern of my rows for elements given in local dof
     numbering.  ``edofs``: one (ne, nd) array or a list of them (families of
     different element sizes).  ``l2g``: global number of every local dof;
     ``rowof``: my row of every local dof (-1 if another process owns it).
     Returns indptr, global columns, local columns and, if ``perm``, the CSR
     slot of every element entry (families concatenated, element-major,
-    -1 for rows that are not mine)."""
+    -1 for rows that are not mine).  ``perm32``: return perm as int32 when
+    every slot fits (half the memory; int64 otherwise)."""
     lib = _load()
     fams = edofs if isinstance(edofs, (list, tuple)) else [edofs]
     fams = [np.asarray(f, np.int64) for f in fams]
@@ -80,13 +89,14 @@ def csr_build(edofs, l2g, rowof, nrows, perm=True):
     l2g = np.ascontiguousarray(l2g, np.int64)
     rowof = np.ascontiguousarray(rowof, np.int64)
     indptr = np.zeros(nrows + 1, np.int64)
-    nnz = lib.csr_build(ne, eptr, ed, poff, len(l2g), l2g, rowof, nrows, indptr, None, None, None)
+    nnz = lib.csr_build(ne, eptr, ed, poff, len(l2g), l2g, rowof, nrows, indptr, None, None, None, 0)
     cg = np.empty(nnz, np.int64)
     cl = np.empty(nnz, np.int64)
-    pm = np.empty(poff[-1] if perm else 1, np.int64)
+    p32 = bool(perm32 and nnz < 2 ** 31)
+    pm = np.empty(poff[-1] if perm else 1, np.int32 if p32 else np.int64)
     vp = lambda a: a.ctypes.data_as(ctypes.c_void_p)
     lib.csr_build(ne, eptr, ed, poff, len(l2g), l2g, rowof, nrows, indptr, vp(cg), vp(cl),
-                  vp(pm) if perm else None)
+                  vp(pm) if perm else None, int(p32))
     return indptr, cg, cl, (pm if perm else None)
 
 
@@ -95,7 +105,40 @@ def stokes_add2(dN, weta, wdet, winv, Np, perm, dataA, dataP):
     lib = _load()
     ne, nq, nvl, _ = dN.shape
     c = lambda a: np.ascontiguousarray(a, np.float64)
-    lib.stokes_add2(ne, nq, nvl, Np.shape[1], c(dN), c(weta), c(wdet), c(winv), c(Np), perm, dataA, dataP)
+    f = lib.stokes_add2_32 if perm.dtype == np.int32 else lib.stokes_add2
+    f(ne, nq, nvl, Np.shape[1], c(dN), c(weta), c(wdet), c(winv), c(Np), perm, dataA, dataP)
+
+
+def bc_classify(indptr, cols_g, col_loc, row_loc, isbc, rstart):
+    """Compiled ParallelStokesProblem._bc_masks: (kill, diag, lift, lift_rows,
+    lift_cols) entry lists, or None when the arrays are not int32 (PETSc
+    built with 64-bit indices) or no compiler is available."""
+    lib = _load()
+    if lib is None or not all(a.dtype == np.int32 for a in (indptr, cols_g, col_loc)):
+        return None
+    nrows = len(indptr) - 1
+    row_loc = np.ascontiguousarray(row_loc, np.int64)
+    isbc = np.ascontiguousarray(isbc, np.uint8)
+    counts = np.zeros(3, np.int64)
+    lib.bc_classify(nrows, indptr, cols_g, col_loc, row_loc, isbc, rstart, counts, None, None, None, None, None)
+    out = [np.empty(k, np.int64) for k in (counts[0], counts[1], counts[2], counts[2], counts[2])]
+    lib.bc_classify(nrows, indptr, cols_g, col_loc, row_loc, isbc, rstart, counts, *[_p(a) for a in out])
+    return out
+
+
+def csr_subblock(indptr, col_loc, row_loc, nu):
+    """Entries of the CSR pattern whose row and column are local dofs >= nu:
+    (rowcount per row, positions), or None as for bc_classify."""
+    lib = _load()
+    if lib is None or not all(a.dtype == np.int32 for a in (indptr, col_loc)):
+        return None
+    nrows = len(indptr) - 1
+    row_loc = np.ascontiguousarray(row_loc, np.int64)
+    rc = np.zeros(nrows, np.int64)
+    n = lib.csr_subblock(nrows, indptr, col_loc, row_loc, nu, _p(rc), None)
+    idx = np.empty(n, np.int64)
+    lib.csr_subblock(nrows, indptr, col_loc, row_loc, nu, None, _p(idx))
+    return rc, idx
 
 
 def _c(a):

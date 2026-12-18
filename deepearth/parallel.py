@@ -167,7 +167,8 @@ class ParallelStokesProblem(StokesProblem):
             own = (self.old2new >= self.rstart) & (self.old2new < self.rend)
             rowof = np.full(self.ndof_local, -1, np.int64)
             rowof[own] = self.old2new[own] - self.rstart
-            indptr, indices, col_loc, perm = ckernels.csr_build(self.edofs[self.my_cells], self.old2new, rowof, self.nloc)
+            indptr, indices, col_loc, perm = ckernels.csr_build(self.edofs[self.my_cells], self.old2new, rowof,
+                                                                self.nloc, perm32=True)
             # Kept for every refill, so stored compactly: one entry per nonzero
             # costs 8 bytes in _perm (per element entry), 4 + 4 in the CSR
             # columns (global, as PETSc takes them) and _col_loc (local).
@@ -187,11 +188,17 @@ class ParallelStokesProblem(StokesProblem):
         """Entries of the CSR pattern in the pressure-pressure block (indices
         into the full CSR values), and that block's own CSR over my rows."""
         if getattr(self, '_pcsr', None) is None:
+            from . import ckernels
             indptr, cols = self._csr
-            rows = np.repeat(np.arange(self.nloc), np.diff(indptr))
-            pidx = np.nonzero((self._row_loc[rows] >= self.nu) & (self._col_loc >= self.nu))[0]
+            fast = ckernels.csr_subblock(indptr, self._col_loc, self._row_loc, self.nu)
             Ip = np.zeros(self.nloc + 1, PETSc.IntType)
-            Ip[1:] = np.cumsum(np.bincount(rows[pidx], minlength=self.nloc))
+            if fast is not None:
+                rc, pidx = fast
+                Ip[1:] = np.cumsum(rc)
+            else:
+                rows = np.repeat(np.arange(self.nloc), np.diff(indptr))
+                pidx = np.nonzero((self._row_loc[rows] >= self.nu) & (self._col_loc >= self.nu))[0]
+                Ip[1:] = np.cumsum(np.bincount(rows[pidx], minlength=self.nloc))
             self._pidx = pidx
             self._pcsr = (Ip, np.ascontiguousarray(cols[pidx]))
         return self._pidx
@@ -231,10 +238,20 @@ class ParallelStokesProblem(StokesProblem):
         key = d.tobytes()
         cache = getattr(self, '_bcm', {})
         if key not in cache:
+            from . import ckernels
             dn = self.old2new[d]
             isbc = np.zeros(self.ndof_local, bool)
             isbc[d] = True
             indptr, cols = self._csr
+            own = (dn >= self.rstart) & (dn < self.rend)
+            fast = ckernels.bc_classify(indptr, cols, self._col_loc, self._row_loc, isbc.view(np.uint8),
+                                        self.rstart)
+            if fast is not None:
+                kill, diag, lift, lift_rows, lift_cols = fast
+                cache[key] = dict(dn=dn, kill=kill, diag=diag, lift=lift, lift_rows=lift_rows,
+                                  lift_cols=lift_cols, own=own, rows=(dn[own] - self.rstart))
+                self._bcm = cache
+                return cache[key]
             rows = np.repeat(np.arange(self.nloc, dtype=np.int32 if self.nloc < 2**31 else np.int64),
                              np.diff(indptr))      # row of every nonzero (not kept: 4-8 bytes per nonzero)
             rb = isbc[self._row_loc[rows]]
@@ -346,8 +363,16 @@ class ParallelStokesProblem(StokesProblem):
         I, J = self._csr if csr is None else csr
         M = getattr(self, name, None)
         if M is None:
-            M = PETSc.Mat().createAIJ(size=((self.nloc, self.ndof), (self.nloc, self.ndof)),
-                                      csr=(I, J, data), comm=self.comm)
+            size = ((self.nloc, self.ndof), (self.nloc, self.ndof))
+            if self.comm.getSize() == 1:
+                # serial: PETSc uses our CSR arrays as its own storage (no copy,
+                # no row-by-row insertion); keep them alive with the matrix
+                data = np.ascontiguousarray(data, PETSc.ScalarType)
+                M = PETSc.Mat().createAIJWithArrays(size, (I, J, data), comm=self.comm)
+                self._owned = getattr(self, '_owned', {})
+                self._owned[name] = (I, J, data)
+            else:
+                M = PETSc.Mat().createAIJ(size=size, csr=(I, J, data), comm=self.comm)
             M.setOption(PETSc.Mat.Option.NEW_NONZERO_ALLOCATION_ERR, True)
             M.assemble()
             to_device(M, self.device)
@@ -622,7 +647,10 @@ class ParallelStokesProblem(StokesProblem):
         """As StokesProblem.solve, plus ``pc_reuse`` ('never' | 'always' |
         'adaptive' | k) to keep the iterative preconditioner across solves
         (Picard iterations, time steps)."""
-        kind = solvers.choose(solver, self.ndof, self.size, gmg=bool(self.hierarchy))
+        if self.hierarchy and getattr(self, '_regular', None) is None:
+            self._regular = solvers.is_regular(self.mesh, self.comm)
+        kind = solvers.choose(solver, self.ndof, self.size, gmg=bool(self.hierarchy),
+                              regular=bool(self.hierarchy) and self._regular)
         if self.device != 'cpu' and solver == 'auto':
             kind = 'iterative'                    # sparse direct solvers stay on the host
             solver_kw.setdefault('schur_pc', 'jacobi')   # Mp/eta ~ its diagonal; GPU-friendly

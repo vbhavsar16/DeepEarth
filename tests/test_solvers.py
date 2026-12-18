@@ -63,3 +63,18 @@ def test_coupled_linear_solve_has_an_absolute_floor():
     with pytest.raises(NonlinearSolveError, match='DIVERGED_LINEAR_SOLVE'):   # a user's ksp_atol wins
         fb.run_nonlinear(8, f, method='newton', linear_solver='block-iterative',
                          options=dict(tight, ksp_atol=1e-30))
+
+
+def test_auto_threshold_regular_vs_graded_meshes():
+    from deepearth import solvers
+    from deepearth.benchmarks.blankenbach import box_mesh
+    assert solvers.is_regular(fb.structured_mesh(8))
+    assert solvers.is_regular(box_mesh(8, 8, grading=0.5))         # cell heights within 3x
+    assert not solvers.is_regular(box_mesh(16, 16, grading=0.9))   # ~19x
+    n = 40_000
+    assert solvers.choose('auto', n, gmg=True, regular=True) == 'iterative'
+    assert solvers.choose('auto', n, gmg=True, regular=False) == 'direct'
+    assert solvers.choose('auto', 150_000, gmg=True, regular=False) == 'direct'   # graded: MUMPS wins
+    assert solvers.choose('auto', 250_000, gmg=True, regular=False) == 'iterative'
+    assert solvers.choose('auto', n) == 'direct'
+    assert solvers.choose('direct', 10**7, gmg=True, regular=True) == 'direct'

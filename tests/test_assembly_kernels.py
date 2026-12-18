@@ -172,3 +172,45 @@ def test_device_assembly_code_matches_host_mpi(tmp_path):
     d, scale = float(line[1]), float(line[2])
     assert scale > 0.1
     assert d <= 1e-12 * max(scale, 1.0)
+
+
+def test_compiled_bc_masks_and_pressure_block_match_numpy():
+    """bc_classify / csr_subblock (C) give exactly the numpy bookkeeping."""
+    import numpy as np
+    from deepearth import ckernels
+    from deepearth.parallel import ParallelStokesProblem
+    from deepearth.benchmarks import freeslip_box as fb
+    from deepearth.quad import structured_quad_mesh
+    if not ckernels.available():
+        return
+    for mk in (fb.structured_mesh, structured_quad_mesh):
+        m = mk(12)
+        x, z = m.x[:, 0], m.x[:, 1]
+        st = ParallelStokesProblem(m)
+        st.set_velocity_component_bc(np.nonzero((x < 1e-12) | (x > 1 - 1e-12))[0], 0, 0.0)
+        st.set_velocity_component_bc(np.nonzero((z < 1e-12) | (z > 1 - 1e-12))[0], 1, 0.0)
+        st.set_pressure_bc(0, 0.0)
+        st._pattern()
+        if st._csr[0].dtype != np.int32:          # PETSc with 64-bit indices: numpy path only
+            return
+        d, _ = st._unique_bcs()
+        fast = st._bc_masks(d)
+        st._bcm = {}
+        orig = ckernels.bc_classify
+        ckernels.bc_classify = lambda *a: None
+        try:
+            slow = st._bc_masks(d)
+        finally:
+            ckernels.bc_classify = orig
+        for k in ('kill', 'diag', 'lift', 'lift_rows', 'lift_cols', 'rows'):
+            assert np.array_equal(np.asarray(fast[k]), np.asarray(slow[k])), k
+        pf, (If, Jf) = st._ppattern(), st._pcsr
+        st._pcsr = None
+        orig = ckernels.csr_subblock
+        ckernels.csr_subblock = lambda *a: None
+        try:
+            ps = st._ppattern()
+        finally:
+            ckernels.csr_subblock = orig
+        assert np.array_equal(pf, ps)
+        assert np.array_equal(If, st._pcsr[0]) and np.array_equal(Jf, st._pcsr[1])
