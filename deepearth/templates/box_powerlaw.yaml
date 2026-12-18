@@ -1,0 +1,24 @@
+# Free-slip unit box with CitcomCU's stress-dependent viscosity (n = 3), solved
+# with the coupled Newton solver (method auto: Newton, Picard-Newton fallback).
+model: box
+
+mesh:
+  cells: 32
+
+box:
+  rayleigh_number: 1.0e4
+  amplitude: 1.0
+
+rheology:
+  law: citcom_sdepv
+  base: {law: constant, viscosity: 1.0}
+  transition_stress: 100.0
+  stress_exponent: 3.0
+
+solver:
+  nonlinear: auto
+  nonlinear_rtol: 1.0e-8
+  coupled: block-direct
+
+output:
+  directory: output/box_powerlaw

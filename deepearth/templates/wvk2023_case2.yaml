@@ -1,0 +1,27 @@
+# Wilson & van Keken (2023) subduction benchmark, case 2: dry-olivine dislocation
+# creep in the mantle wedge (Karato & Wu 1993), capped at 1e25 Pa s.
+# Reference (TerraFERMA, finest mesh): T(200,-100) = 682.80 C, Ts = 572.05 C,
+# Tw = 937.37 C, Vrms = 40.77 mm/yr.
+# Run:  deepearth run wvk2023_case2.yaml        (all parameters: deepearth params)
+model: kinematic_slab
+
+mesh:
+  element_size: 1.0          # km at the slab-wedge coupling point
+
+geometry:
+  inflow_outflow_depth: auto # 154 km for a nonlinear wedge
+
+rheology:
+  law: dislocation
+  prefactor: 28968.6         # Pa s^(1/n)
+  activation_energy: 540.0e3 # J/mol
+  stress_exponent: 3.5
+  max_viscosity: 1.0e25      # Pa s, harmonic cap
+
+solver:
+  nonlinear: auto            # auto | newton | picard-newton | picard | picard-split
+  nonlinear_rtol: 1.0e-8
+  coupled: auto              # auto | direct | block-direct | block-iterative | iterative
+
+output:
+  directory: output/wvk2023_case2

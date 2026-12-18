@@ -1,0 +1,37 @@
+# Time-dependent thermal convection in a 2 x 1 box (Ra = 1e6, temperature- and
+# depth-dependent viscosity), run to t = 0.05 with snapshots every 50 steps.
+# Restart an interrupted run with: deepearth run convection.yaml -s checkpoint.restart=latest
+model: convection
+
+mesh:
+  cells: 64
+  element: p2p1
+  grading: 0.5            # finer cells in the top and bottom boundary layers
+
+convection:
+  rayleigh_number: 1.0e6
+  width: 2.0
+  initial_temperature: boundary_layers
+  perturbation_amplitude: 0.1
+
+rheology:                 # eta = exp(-gamma T + c (1 - z)), capped
+  law: exponential
+  viscosity: 1.0
+  gamma: 4.605170185988092    # ln(100)
+  depth_coefficient: 2.302585092994046   # ln(10)
+  max_viscosity: 1.0e3
+
+time:
+  scheme: bdf2
+  end_time: 0.05
+  error_tolerance: 1.0e-3
+  steady_tolerance: 0.0   # run to end_time
+
+checkpoint:
+  every: 100
+  wall_minutes: 30
+  keep: 2
+
+output:
+  directory: output/convection
+  snapshot_every: 50

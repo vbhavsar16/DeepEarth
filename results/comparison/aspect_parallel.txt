@@ -1,0 +1,9 @@
+aspect iso r=7 np=2 stokes='block AMG' ltol=1e-7 rc=0 stokes_solves=1 stokes=1.55s  wall=2.641103246s
+aspect iso r=8 np=2 stokes='block AMG' ltol=1e-7 rc=0 stokes_solves=1 stokes=7.42s  wall=10.627021441s
+aspect solcx r=7 np=2 stokes='block AMG' ltol=1e-7 rc=0 stokes_solves=1 stokes=2.167s  wall=3.854486079s
+aspect solcx r=8 np=2 stokes='block AMG' ltol=1e-7 rc=0 stokes_solves=1 stokes=10.568s  wall=16.066347064s
+aspect iso r=7 np=4 stokes='block AMG' ltol=1e-7 rc=0 stokes_solves=1 stokes=0.7724s  wall=1.754521655s
+aspect iso r=8 np=4 stokes='block AMG' ltol=1e-7 rc=0 stokes_solves=1 stokes=3.96s  wall=5.777438240s
+aspect solcx r=7 np=4 stokes='block AMG' ltol=1e-7 rc=0 stokes_solves=1 stokes=1.063s points 16641 rel nodal L2 err 7.775e-04
+rel L2 err 7.565e-04 wall=2.531717184s
+aspect solcx r=8 np=4 stokes='block AMG' ltol=1e-7 rc=0 stokes_solves=1 stokes=6.032s  wall=9.729248478s

@@ -1,0 +1,17 @@
+# SolKz: viscosity exp(2 B z) varying smoothly by 1e6 from bottom to top
+# (Revenaugh & Parsons 1987; Duretz et al. 2011; the setup of ASPECT's solkz
+# benchmark).  Errors need the analytic solution library
+# (benchmarks/solkz/build_solkz_lib.sh, then DEEPEARTH_SOLKZ_LIB=...).
+model: solkz
+
+mesh:
+  cells: 64
+
+solkz:
+  viscosity_contrast: 1.0e6
+
+solver:
+  stokes: auto
+
+output:
+  directory: output/solkz

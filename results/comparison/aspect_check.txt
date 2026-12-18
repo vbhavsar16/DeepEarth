@@ -1,0 +1,6 @@
+aspect iso r=7 np=1 stokes='block AMG' ltol=1e-7 rc=0 stokes_solves=1 stokes=2.644s points 66049 rel nodal L2 err 2.157e-09
+rel L2 err 1.202e-07 wall=17.083587743s
+aspect tdep r=7 np=1 stokes='block AMG' ltol=1e-7 rc=0 stokes_solves=1 stokes=3.246s points 66049 rel nodal L2 err 2.019e-07
+rel L2 err 6.216e-06 wall=4.719173045s
+aspect solcx r=7 np=1 stokes='block AMG' ltol=1e-7 rc=0 stokes_solves=1 stokes=3.563s points 66049 rel nodal L2 err 3.926e-08
+rel L2 err 2.580e-06 wall=6.072053856s

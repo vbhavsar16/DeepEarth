@@ -1,0 +1,16 @@
+# SolCx: a 1e6 viscosity jump at x = 0.5.  Errors need the analytic solution
+# library (benchmarks/solcx/build_solcx_lib.sh, then DEEPEARTH_SOLCX_LIB=...).
+model: solcx
+
+mesh:
+  cells: 64
+
+solcx:
+  viscosity_contrast: 1.0e6
+  jump_position: 0.5
+
+solver:
+  stokes: auto
+
+output:
+  directory: output/solcx

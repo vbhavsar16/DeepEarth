@@ -1,0 +1,19 @@
+# conda / mamba environment for DeepEarth (conda-forge):
+#   mamba env create -f environment.yml && mamba activate deepearth && pip install -e .
+name: deepearth
+channels:
+  - conda-forge
+dependencies:
+  - python>=3.10
+  - petsc            # conda-forge builds include MUMPS and hypre
+  - petsc4py
+  - numpy
+  - scipy
+  - matplotlib
+  - python-gmsh
+  - pyyaml
+  - h5py
+  - pytest
+  - pytest-cov
+  - sympy
+  - c-compiler       # for the optional C assembly kernels

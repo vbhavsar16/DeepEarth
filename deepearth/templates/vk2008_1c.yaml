@@ -1,0 +1,16 @@
+# van Keken et al. (2008) subduction benchmark, case 1c.  Published values
+# (PGC, UM, WHOI) are reported next to the results in the diagnostics.
+model: vk2008
+
+vk2008:
+  case: 1c
+
+mesh:
+  element_size: 1.0     # km at the slab-wedge corner
+  element: p2p1
+
+solver:
+  nonlinear: auto
+
+output:
+  directory: output/vk2008_1c

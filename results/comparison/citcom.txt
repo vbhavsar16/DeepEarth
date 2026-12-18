@@ -1,0 +1,16 @@
+citcomcu isoviscous L=4 nel=16x16x8 np=1 accuracy=1e-4 misfit=1e-3 nl_its=1 solve=0.108800s wall=2.492286891s rel L2 err 1.143e-02
+citcomcu isoviscous L=5 nel=32x32x16 np=1 accuracy=1e-4 misfit=1e-3 nl_its=1 solve=0.835950s wall=3.274197675s rel L2 err 2.879e-03
+citcomcu isoviscous L=6 nel=64x64x32 np=1 accuracy=1e-4 misfit=1e-3 nl_its=1 solve=5.423532s wall=8.237201565s rel L2 err 7.361e-04
+citcomcu isoviscous L=7 nel=128x128x64 np=1 accuracy=1e-4 misfit=1e-3 nl_its=1 solve=44.918047s wall=51.203964206s rel L2 err 1.812e-04
+citcomcu solcx L=4 nel=16x16x8 np=1 accuracy=1e-4 misfit=1e-3 nl_its=1 solve=0.171377s wall=2.549485260s rel L2 err 5.036e-02
+citcomcu solcx L=5 nel=32x32x16 np=1 accuracy=1e-4 misfit=1e-3 nl_its=1 solve=1.743979s wall=4.185283381s rel L2 err 1.276e-02
+citcomcu solcx L=6 nel=64x64x32 np=1 accuracy=1e-4 misfit=1e-3 nl_its=1 solve=13.582188s wall=16.409052159s rel L2 err 3.203e-03
+citcomcu solcx L=7 nel=128x128x64 np=1 accuracy=1e-4 misfit=1e-3 nl_its=1 solve=112.909893s wall=120.167222673s rel L2 err 9.894e-04
+citcomcu sdepv L=4 nel=16x16x8 np=1 accuracy=1e-4 misfit=1e-3 nl_its=20 solve=0.769575s wall=3.159374186s rel L2 err 4.935e-02
+citcomcu sdepv L=5 nel=32x32x16 np=1 accuracy=1e-4 misfit=1e-3 nl_its=20 solve=5.456598s wall=7.888200493s rel L2 err 1.384e-02
+citcomcu sdepv L=6 nel=64x64x32 np=1 accuracy=1e-4 misfit=1e-3 nl_its=20 solve=43.687730s wall=46.528570875s rel L2 err 4.642e-03
+citcomcu sdepv L=7 nel=128x128x64 np=1 accuracy=1e-4 misfit=1e-3 nl_its=20 solve=347.028943s wall=353.522493499s rel L2 err 2.324e-03
+citcomcu tdep L=4 nel=16x16x8 np=1 accuracy=1e-4 misfit=1e-3 nl_its=1 solve=0.192608s wall=2.581557034s rel L2 err 4.050e-02
+citcomcu tdep L=5 nel=32x32x16 np=1 accuracy=1e-4 misfit=1e-3 nl_its=1 solve=1.344292s wall=3.776452602s rel L2 err 1.062e-02
+citcomcu tdep L=6 nel=64x64x32 np=1 accuracy=1e-4 misfit=1e-3 nl_its=1 solve=10.489297s wall=13.392694892s rel L2 err 2.676e-03
+citcomcu tdep L=7 nel=128x128x64 np=1 accuracy=1e-4 misfit=1e-3 nl_its=1 solve=78.623442s wall=85.515586987s rel L2 err 7.373e-04

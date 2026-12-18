@@ -1,0 +1,31 @@
+# Blankenbach et al. (1989) convection benchmark, case 2b: steady state reached by
+# time stepping (BDF2, adaptive step).  Reference (Table 9 of the paper):
+# Nu = 6.9299, Vrms = 171.755.  Run: deepearth run blankenbach_2b.yaml
+model: convection
+
+mesh:
+  cells: 32
+  element: p2p1
+
+convection:
+  rayleigh_number: 1.0e+04
+  width: 2.5
+  initial_temperature: boundary_layers   # case 2b has several steady states; a conductive start does not reach this one
+  reference: blankenbach_2b
+
+rheology:   # eta = exp(-b T + c (1 - z))
+  law: exponential
+  viscosity: 1.0
+  gamma: 9.704060527839234   # b = ln(16384)
+  depth_coefficient: 4.1588830833596715   # c = ln(64)
+
+time:
+  scheme: bdf2
+  error_tolerance: 3.0e-2   # only the steady state matters: large steps (it does not change the answer)
+  steady_tolerance: 1.0e-6
+
+checkpoint:
+  every: 100
+
+output:
+  directory: output/blankenbach_2b

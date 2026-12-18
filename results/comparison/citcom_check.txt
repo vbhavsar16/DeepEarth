@@ -1,0 +1,2 @@
+citcomcu isoviscous L=6 nel=64x64x32 np=1 accuracy=1e-4 misfit=1e-3 nl_its=1 solve=6.049607s wall=9.043519989s rel L2 err 7.361e-04
+citcomcu solcx L=6 nel=64x64x32 np=1 accuracy=1e-4 misfit=1e-3 nl_its=1 solve=13.731424s wall=16.576600425s rel L2 err 3.203e-03

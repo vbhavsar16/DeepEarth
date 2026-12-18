@@ -1,0 +1,32 @@
+[build-system]
+requires = ["setuptools>=64"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "deepearth"
+dynamic = ["version"]
+description = "DeepEarth: PETSc-based finite-element modelling of subduction zones and mantle convection"
+requires-python = ">=3.10"
+dependencies = ["numpy", "scipy", "matplotlib", "gmsh", "petsc4py", "pyyaml"]
+
+license = {text = "MIT"}
+readme = "README.md"
+
+[project.urls]
+Source = "https://github.com/vbhavsar16/DeepEarth"
+
+[project.optional-dependencies]
+test = ["pytest", "sympy", "h5py"]
+hdf5 = ["h5py"]
+
+[project.scripts]
+deepearth = "deepearth.cli:main"
+
+[tool.setuptools.packages.find]
+include = ["deepearth*"]
+
+[tool.setuptools.package-data]
+deepearth = ["_c/*.c", "_c/*.cu", "templates/*.yaml"]
+
+[tool.setuptools.dynamic]
+version = {attr = "deepearth.__version__"}

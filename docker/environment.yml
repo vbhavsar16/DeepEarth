@@ -1,0 +1,17 @@
+# Runtime environment of the DeepEarth Docker image (conda-forge).
+name: base
+channels:
+  - conda-forge
+dependencies:
+  - python=3.12
+  - petsc          # conda-forge builds include MUMPS and hypre
+  - petsc4py
+  - openmpi
+  - numpy
+  - scipy
+  - matplotlib-base
+  - python-gmsh
+  - pyyaml
+  - h5py
+  - c-compiler     # for the C assembly kernels (compiled on first use)
+  - pip

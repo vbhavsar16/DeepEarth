@@ -1,0 +1,35 @@
+# Tosi et al. (2015) viscoplastic convection benchmark, case 1 (G-cubed 16,
+# 2175-2196, doi:10.1002/2015GC005807).  Ra = 100, viscosity contrast 1e5 in T
+# (no depth dependence)
+# (linear viscous).
+# Steady state: diagnostics are compared with the ten codes of the paper's Table 2.
+# Run: deepearth run tosi2015_1.yaml
+model: convection
+
+mesh:
+  cells: 64
+  element: p2p1
+
+convection:
+  rayleigh_number: 100.0
+  width: 1.0
+  initial_temperature: conductive   # T = 1 - z + 0.01 cos(pi x) sin(pi z)
+  perturbation_amplitude: 0.01
+  reference: tosi2015_1
+
+rheology:                          # eta = exp(-ln(1e5) T + ln(1) (1 - z))
+  law: exponential
+  viscosity: 1.0
+  gamma: 11.512925464970229        # ln(1e5)
+  depth_coefficient: 0.0
+
+time:
+  scheme: bdf2
+  error_tolerance: 3.0e-2            # only the steady state matters
+  steady_tolerance: 1.0e-6
+
+checkpoint:
+  every: 100
+
+output:
+  directory: output/tosi2015_1

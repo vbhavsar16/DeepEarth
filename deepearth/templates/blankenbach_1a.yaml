@@ -1,0 +1,29 @@
+# Blankenbach et al. (1989) convection benchmark, case 1a: steady state reached by
+# time stepping (BDF2, adaptive step).  Reference (Table 9 of the paper):
+# Nu = 4.884409, Vrms = 42.864947.  Run: deepearth run blankenbach_1a.yaml
+model: convection
+
+mesh:
+  cells: 32
+  element: p2p1
+
+convection:
+  rayleigh_number: 1.0e+04
+  width: 1.0
+  initial_temperature: boundary_layers
+  reference: blankenbach_1a
+
+rheology:
+  law: constant
+  viscosity: 1.0
+
+time:
+  scheme: bdf2
+  error_tolerance: 3.0e-2   # only the steady state matters: large steps (it does not change the answer)
+  steady_tolerance: 1.0e-6
+
+checkpoint:
+  every: 100
+
+output:
+  directory: output/blankenbach_1a

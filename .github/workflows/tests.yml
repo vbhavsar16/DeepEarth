@@ -1,0 +1,92 @@
+# Tests on every push and pull request.
+#   conda-forge: latest PETSc (Linux every time; macOS weekly and on demand,
+#     since macOS runner minutes cost 10x on private repositories)
+#   apt:         Ubuntu's PETSc 3.19, the oldest version DeepEarth supports
+name: tests
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+  schedule:
+    - cron: '0 6 * * 1'      # Mondays 06:00 UTC
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  conda:
+    name: conda-forge PETSc (${{ matrix.os }}, Python ${{ matrix.python }})
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 45
+    strategy:
+      fail-fast: false
+      matrix:
+        os: ${{ fromJSON((github.event_name == 'schedule' || github.event_name == 'workflow_dispatch') && '["ubuntu-latest", "macos-latest"]' || '["ubuntu-latest"]') }}
+        python: ['3.12']
+        include:
+          - os: ubuntu-latest
+            python: '3.10'
+    env:
+      # Open MPI 4/5 on small runners: allow more processes than cores
+      OMPI_MCA_rmaps_base_oversubscribe: '1'
+      PRTE_MCA_rmaps_default_mapping_policy: ':oversubscribe'
+      # GitHub's Azure Linux runners expose a MANA network device that UCX
+      # cannot open (uct_iface_open(ud_verbs/mana_0:1) failed: Address not
+      # valid). conda-forge's Open MPI and MPICH both pick UCX, so a 2-process
+      # run dies in MPI_Init or at the first collective (PETSc error 98).
+      # Single-node jobs need only shared memory: keep UCX off the NIC and
+      # use Open MPI's ob1/shared-memory path instead of UCX.
+      UCX_TLS: 'self,sm,tcp'
+      OMPI_MCA_pml: 'ob1'
+      OMPI_MCA_osc: '^ucx'
+    defaults:
+      run:
+        shell: bash -el {0}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: mamba-org/setup-micromamba@v2
+        with:
+          environment-file: environment.yml
+          create-args: python=${{ matrix.python }}
+          cache-environment: true
+      - name: Install DeepEarth
+        run: pip install --no-deps -e .
+      - name: Versions
+        run: python -c "import petsc4py, numpy, sys; from petsc4py import PETSc; print(sys.version); print('PETSc', PETSc.Sys.getVersion(), 'numpy', numpy.__version__)"
+      - name: Unit tests and benchmarks (includes a 2-process MPI run)
+        run: pytest -q --cov=deepearth --cov-report=term --cov-report=xml
+      - name: Example input files
+        run: |
+          mkdir -p /tmp/runs && cd /tmp/runs
+          deepearth run $(python -c "import deepearth.cli as c; print(c.TEMPLATES)")/box_isoviscous.yaml -q -s mesh.cells=16
+          mpiexec -n 2 deepearth run $(python -c "import deepearth.cli as c; print(c.TEMPLATES)")/solcx.yaml -q -s mesh.cells=16
+          deepearth run $(python -c "import deepearth.cli as c; print(c.TEMPLATES)")/wvk2023_case2.yaml -q -s mesh.element_size=4
+      - name: Parameter reference is current
+        run: |
+          deepearth params --markdown > /tmp/parameters.md
+          diff -u docs/parameters.md /tmp/parameters.md
+
+  apt:
+    name: Ubuntu apt PETSc 3.19
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends python3-petsc4py python3-numpy python3-scipy \
+            python3-matplotlib python3-yaml python3-h5py python3-pytest python3-sympy libglu1-mesa \
+            libxcursor1 libxft2 libxinerama1 openmpi-bin
+          python3 -m pip install --break-system-packages gmsh
+      - name: Unit tests and benchmarks
+        # without the -dev package the /usr/lib/petsc alternative is missing, so
+        # point Debian's petsc4py.pth at the PETSc build directly
+        env:
+          PETSC_DIR: /usr/lib/petscdir/petsc3.19/x86_64-linux-gnu-real
+        run: |
+          python3 -c "from petsc4py import PETSc; print('PETSc', PETSc.Sys.getVersion())"
+          PYTHONPATH=$PWD python3 -m pytest -q

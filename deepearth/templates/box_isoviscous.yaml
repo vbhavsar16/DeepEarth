@@ -1,0 +1,25 @@
+# Free-slip unit box, constant viscosity: the exact solution is known, so the
+# run reports the relative L2 velocity error.  Runs in parallel:
+#   mpirun -np 4 deepearth run box_isoviscous.yaml
+model: box
+
+mesh:
+  cells: 64                  # per side
+  element: p2p1              # p2p1 | q2q1
+
+box:
+  rayleigh_number: 1.0e4
+  amplitude: 1.0
+  wavenumber: 1.0
+
+rheology:
+  law: constant
+  viscosity: 1.0
+
+solver:
+  stokes: auto               # auto | direct | iterative
+  velocity_preconditioner: auto   # auto | hypre | gmg | gamg | lu
+  device: cpu                # cpu | cuda | hip | kokkos
+
+output:
+  directory: output/box_isoviscous

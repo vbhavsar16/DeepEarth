@@ -1,0 +1,32 @@
+{
+ "T200_100": 683.4149969251258,
+ "Ts": 575.2932110790604,
+ "Tw": 934.6906227385989,
+ "Vrms": 41.386343254870425,
+ "T_ndof": 11749,
+ "case": 2,
+ "fm": 2.0,
+ "element": "q2q1",
+ "runtime_s": 4.830755233764648,
+ "nonlinear_solver": "auto",
+ "nl_stats": {
+  "t_residual": 0.11692063699979371,
+  "t_jacobian": 0.3709371499996905,
+  "picard_its": 10,
+  "newton_its": 16,
+  "t_snes": 4.290188250000256,
+  "lin_its": 55,
+  "linear_solver": "block-direct",
+  "device": "cpu",
+  "F0": 15650.09508752108,
+  "fallback": true,
+  "newton_stalled": true,
+  "snes_reason": "CONVERGED_FNORM_ABS",
+  "F_last": 0.00014970750695745088,
+  "newton_its_failed": 5,
+  "switch_it": 10,
+  "restarts": 0,
+  "its": 26,
+  "F_rel": 9.565916764098544e-09
+ }
+}

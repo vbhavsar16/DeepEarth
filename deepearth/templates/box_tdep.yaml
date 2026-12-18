@@ -1,0 +1,24 @@
+# Free-slip unit box with temperature-dependent viscosity
+# eta = exp(ln(1e4) (1 - T)): a 1e4 contrast from the cold top to the hot base.
+model: box
+
+mesh:
+  cells: 64
+  element: p2p1
+
+box:
+  rayleigh_number: 1.0e4
+  amplitude: 0.1
+
+rheology:
+  law: exponential
+  viscosity: 1.0
+  gamma: 9.210340371976184   # ln(1e4)
+  reference_temperature: 1.0
+
+solver:
+  stokes: iterative
+  velocity_preconditioner: gmg
+
+output:
+  directory: output/box_tdep

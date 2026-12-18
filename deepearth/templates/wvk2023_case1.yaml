@@ -1,0 +1,35 @@
+# Wilson & van Keken (2023) subduction benchmark, case 1: isoviscous mantle wedge.
+# Reference (TerraFERMA, finest mesh): T(200,-100) = 516.86 C, Ts = 451.63 C,
+# Tw = 926.15 C, Vrms = 34.64 mm/yr.
+# Run:  deepearth run wvk2023_case1.yaml        (all parameters: deepearth params)
+model: kinematic_slab
+
+mesh:
+  element_size: 1.0          # km at the slab-wedge coupling point
+  refinements: 0             # > 0: gmsh mesh coarsened by 2^refinements, refined with DMPlex
+
+geometry:
+  upper_crust_base: 15.0     # km
+  plate_thickness: 40.0      # km
+  decoupling_depth: 80.0     # km
+  coupling_ramp: 2.5         # km
+  inflow_outflow_depth: auto # 139 km for an isoviscous wedge
+
+kinematics:
+  slab_speed: 100.0          # mm/yr
+
+thermal:
+  surface_temperature: 0.0   # C
+  mantle_temperature: 1350.0 # C
+  slab_age: 100.0            # Myr
+
+rheology:
+  law: constant
+  viscosity: 1.0e21          # Pa s
+
+solver:
+  stokes: auto               # auto | direct | iterative
+
+output:
+  directory: output/wvk2023_case1
+  format: xdmf               # xdmf | vtu | none

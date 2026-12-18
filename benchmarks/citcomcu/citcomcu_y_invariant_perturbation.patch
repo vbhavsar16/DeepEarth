@@ -1,0 +1,11 @@
+--- Convection.c	2024-10-31 06:37:11.000000000 +0000
++++ /home/user/citcomcu/src/Convection.c	2026-12-11 00:24:21.828739646 +0000
+@@ -234,7 +234,7 @@
+ 		    y1 = E->X[2][node];
+ 		    E->T[node] = 1 - z1 + E->convection.perturb_mag[p] * sin(M_PI * (1.0 - z1)) * 
+ 		      cos(E->convection.perturb_k[p] * M_PI * x1) * 
+-		      ((E->mesh.nsd != 3) ? 1.0 : cos(E->convection.perturb_k[p] * M_PI * y1));
++		      ((E->mesh.nsd != 3) ? 1.0 : cos(E->convection.perturb_mm[p] * M_PI * y1)); /* DeepEarth benchmark harness: y wavenumber from perturbm (0 = y-invariant) */
+ 		    
+ 		    //             E->T[node] = 1-z1 + E->convection.perturb_mag[p] *
+ 		    //                           sin(M_PI*(1.0-z1))*
