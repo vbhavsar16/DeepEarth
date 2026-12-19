@@ -5,7 +5,9 @@ MINOR release adds features without breaking input files, and a MAJOR release
 may change them (listed here under "Breaking").  The version is set in
 `deepearth/__init__.py`.
 
-## 0.2.0 (unreleased)
+## 1.0.0 (2026-12-19)
+
+First public release, archived on Zenodo. Changes since 0.1.0 (internal):
 
 ### Breaking
 - The code is renamed from saa to **DeepEarth**: the Python package is

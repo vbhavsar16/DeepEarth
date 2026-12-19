@@ -6,7 +6,9 @@ authors:
   - family-names: Bhavsar
     given-names: Vivek
     orcid: "https://orcid.org/0000-0003-4003-4566"
-version: 0.2.0.dev0
+    affiliation: "Institute for Artificial Intelligence and Data Science, University at Buffalo"
+version: 1.0.0
+date-released: "2026-12-19"
 license: MIT
 repository-code: "https://github.com/vbhavsar16/DeepEarth"
 keywords:

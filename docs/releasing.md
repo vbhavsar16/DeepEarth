@@ -15,15 +15,15 @@ for the first release.
 3. **Zenodo:** sign in at [zenodo.org](https://zenodo.org) with GitHub,
    open *GitHub* in the account menu and switch the repository on. From then
    on every GitHub release is archived with its own DOI, using the metadata
-   in `CITATION.cff`, plus a concept DOI that always points to the latest
+   in `.zenodo.json` (keep it in step with `CITATION.cff`), plus a concept DOI that always points to the latest
    version.
 4. **Container registry:** after the first image is pushed, open the
    package on GitHub (Packages) and set its visibility to public.
 
 ## Each release
 
-1. Set the version in `deepearth/__init__.py` and `CITATION.cff` (for example
-   `1.0.0`), move the "unreleased" entries of `CHANGES.md` under it, and merge.
+1. Set the version in `deepearth/__init__.py`, `CITATION.cff` and
+   `.zenodo.json` (for example `1.0.0`), move the "unreleased" entries of `CHANGES.md` under it, and merge.
 2. Create a GitHub release with the tag `v1.0.0` from `main`, with the
    `CHANGES.md` entry as its notes. This
    - archives the code on Zenodo (a new DOI),
