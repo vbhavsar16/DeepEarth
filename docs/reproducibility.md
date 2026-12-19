@@ -13,12 +13,12 @@ GitHub repository
   (`results/`, JSON and JSON Lines) and the scripts that turn them into the
   tables and figures (`benchmarks/paper/`).
 
-Zenodo (from the first release, v1.0)
-: an archived, citable copy of each release of the code (a DOI per
-  version), and, with each paper, a separate dataset with the large outputs
-  of its runs that are too big for the repository (fields, checkpoints,
-  logs). Neither exists yet; their DOIs will be listed on
-  [Citing DeepEarth](citing.md) and in the papers.
+Zenodo
+: an archived, citable copy of each release of the code, with a DOI per
+  version (v1.0.0: <https://doi.org/10.5281/zenodo.25403093>; see [Citing DeepEarth](citing.md)),
+  and, with each paper, a separate dataset with the large outputs of its runs
+  that are too big for the repository (fields, checkpoints, logs). The
+  datasets will be listed in the papers.
 
 ## Rerunning the benchmarks
 

@@ -5,11 +5,16 @@ published, the methods paper. The repository's `CITATION.cff` holds the
 details, and GitHub's "Cite this repository" button turns it into BibTeX or
 APA.
 
-From the first release (v1.0) on, every release will be archived on Zenodo
-with its own DOI, and a "Cite all versions" DOI will point to the latest; this
-page and `CITATION.cff` will list them. Until then, cite the repository
-(<https://github.com/vbhavsar16/DeepEarth>) with the version (`deepearth
---version`, or `deepearth.__version__`) and the git commit you used.
+Every release is archived on Zenodo with its own DOI. Cite the version you
+used (`deepearth --version`, or `deepearth.__version__`):
+
+- Bhavsar, V. (2026). DeepEarth: PETSc-based modelling of subduction zones
+  and mantle convection (version 1.0.0) [software]. Zenodo.
+  <https://doi.org/10.5281/zenodo.25403093>
+
+To refer to DeepEarth in general rather than to one version, use the
+"all versions" DOI, which always resolves to the latest release:
+<https://doi.org/10.5281/zenodo.25403092>.
 
 DeepEarth builds on earlier work; please cite it too where relevant:
 

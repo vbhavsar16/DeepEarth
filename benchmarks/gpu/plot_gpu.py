@@ -29,7 +29,8 @@ names = sorted({variant(r) for r in rows}, key=lambda v: (not v.startswith('CPU,
 PAL = ['#2a78d6', '#e0732b', '#1a9e77', '#8a5cc7']
 MK = ['o', 's', '^', 'D']
 plt.rcParams.update({'font.family': 'sans-serif', 'font.size': 8, 'axes.linewidth': 0.6,
-                     'xtick.major.width': 0.6, 'ytick.major.width': 0.6})
+                     'xtick.major.width': 0.6, 'ytick.major.width': 0.6,
+                     'pdf.fonttype': 42, 'ps.fonttype': 42})  # TrueType fonts: journals reject Type 3
 fig, axes = plt.subplots(1, len(cases), figsize=(7.2, 2.5), dpi=300, sharey=True, squeeze=False)
 for ax, case in zip(axes[0], cases):
     for i, v in enumerate(names):

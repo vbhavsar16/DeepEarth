@@ -7,7 +7,8 @@ may change them (listed here under "Breaking").  The version is set in
 
 ## 1.0.0 (2026-12-19)
 
-First public release, archived on Zenodo. Changes since 0.1.0 (internal):
+First public release, archived on Zenodo
+(<https://doi.org/10.5281/zenodo.25403093>). Changes since 0.1.0 (internal):
 
 ### Breaking
 - The code is renamed from saa to **DeepEarth**: the Python package is

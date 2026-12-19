@@ -19,9 +19,7 @@ viscoplastic convection benchmark.
 
 The manual (`docs/`, built with Sphinx and published to GitHub Pages) has the
 full instructions. The quickest route is Docker, which needs nothing else
-installed. The ready-made image is published with the first release (v1.0);
-until then build it once from this repository with `docker build -t deepearth .`
-and use `deepearth` as the image name. From v1.0 on:
+installed; the image for each release is on the GitHub Container Registry:
 
 ```bash
 docker run --rm -it -u $(id -u):$(id -g) -v "$PWD":/work \
@@ -195,7 +193,13 @@ Ubuntu's PETSc 3.19, including a 2-process MPI run).
 ## Contributing and citing
 
 See [CONTRIBUTING.md](CONTRIBUTING.md) and [CITATION.cff](CITATION.cff);
-changes are listed in [CHANGES.md](CHANGES.md).
+changes are listed in [CHANGES.md](CHANGES.md). Please cite the version you
+used:
+
+- Bhavsar, V. (2026). DeepEarth: PETSc-based modelling of subduction zones
+  and mantle convection (version 1.0.0) [software]. Zenodo.
+  https://doi.org/10.5281/zenodo.25403093
+  (all versions: https://doi.org/10.5281/zenodo.25403092)
 
 DeepEarth builds on this earlier work; please cite it too where relevant:
 

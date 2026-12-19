@@ -28,8 +28,11 @@ for the first release.
    `CHANGES.md` entry as its notes. This
    - archives the code on Zenodo (a new DOI),
    - builds and pushes `ghcr.io/<owner>/<repo>:1.0.0` and `:latest`.
-3. Add the new DOI to `README.md` and `CITATION.cff` (the concept DOI only
-   once), and to the paper's code-availability section.
+   After the first push only, make the image public: on GitHub, open the
+   `deepearth` package, Package settings, Change visibility, Public.
+3. Add the new version DOI to `README.md`, `CITATION.cff` (`identifiers`) and
+   `docs/citing.md`, and to the paper's code-availability section. The
+   concept ("all versions") DOI stays the same.
 4. **conda-forge**, first release: fork
    [conda-forge/staged-recipes](https://github.com/conda-forge/staged-recipes),
    copy `packaging/conda-forge/meta.yaml` to `recipes/<name>/meta.yaml`, fill

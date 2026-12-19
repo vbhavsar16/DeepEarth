@@ -8,8 +8,9 @@ use (cached in `~/.cache/deepearth`); without one it falls back to numpy.
 ## Docker: one command, any machine
 
 :::{note}
-The ready-made image is published with the first release (v1.0). Until then,
-build it once from a clone and use the local name `deepearth` in place of
+The image is published for every release (`:latest`, or a version such as
+`:1.0.0`). To build it yourself instead, for example from an unreleased
+commit, use the local name `deepearth` in place of
 `ghcr.io/vbhavsar16/deepearth:latest` in the commands below:
 
 ```bash
