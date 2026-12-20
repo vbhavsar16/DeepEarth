@@ -179,3 +179,15 @@ already is) instead of extracting it, re-discretise the coarse levels on the
 device instead of forming Galerkin products, and keep the prolongations on
 the device. Each needs a GPU to measure, so they wait for the next Colab or
 allocated GPU session; then a bigger GPU (A100/H100) and multi-GPU runs.
+
+**Dec 19: host part of the multigrid setup.** The 4.7 s also contain work
+on the host that runs before anything reaches the GPU: building the
+prolongation matrices, which located every fine-level node in the coarse
+mesh with matplotlib's trapezoid map (triangles) or a numpy bucket search
+(quadrilaterals). A compiled bucket search (`ckernels.cell_locate`) replaces
+both. On the dev machine at n = 512 the prolongations now take 0.95 s
+instead of 2.4 s for P2-P1 and 1.3 s instead of 4.2 s for Q2-Q1, and the
+CPU run's PCSetUp drops from 7.4 to 5.0 s; building the mesh levels is 4x
+faster too (0.74 s instead of 2.95 s for the finest P2 mesh), and the whole
+isoviscous n = 512 GMG run goes from 27.9 to 23.4 s with the same error.
+How much of the T4 run's 4.7 s this removes needs the next GPU run.

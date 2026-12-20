@@ -77,7 +77,11 @@ class P2Mesh:
         self.nv = len(vx)
         edges = np.concatenate([tri[:, [0, 1]], tri[:, [1, 2]], tri[:, [2, 0]]])
         es = np.sort(edges, axis=1)
-        uniq, inv = np.unique(es, axis=0, return_inverse=True)
+        # unique edges in lexicographic order, through a scalar key (much
+        # faster than np.unique(..., axis=0) on rows)
+        nvk = max(self.nv, 1)
+        ukey, inv = np.unique(es[:, 0] * nvk + es[:, 1], return_inverse=True)
+        uniq = np.stack([ukey // nvk, ukey % nvk], axis=1)
         inv = inv.ravel()
         ne = len(tri)
         mid = self.nv + inv.reshape(3, ne).T
@@ -85,7 +89,6 @@ class P2Mesh:
         self.edges = uniq                         # vertex pairs, midnode = nv + index
         self.x = np.vstack([vx, 0.5 * (vx[uniq[:, 0]] + vx[uniq[:, 1]])])
         self.cell_tag = np.zeros(ne, int) if cell_tag is None else np.asarray(cell_tag)
-        self._edge_lookup = {tuple(e): self.nv + k for k, e in enumerate(uniq)}
         self._geom()
 
     @property
@@ -102,11 +105,14 @@ class P2Mesh:
         self.detJ = J[:, 0, 0] * J[:, 1, 1] - J[:, 0, 1] * J[:, 1, 0]
         self.invJ = np.linalg.inv(J)
         # physical gradients at quadrature points: (ne,nq,6,2)
-        self.dNx = np.einsum('qad,edk->eqak', DNQ, self.invJ)
+        nq, na = DNQ.shape[:2]
+        self.dNx = np.matmul(DNQ.reshape(nq * na, 2), self.invJ).reshape(len(X), nq, na, 2)
         self.wdet = QWTS[None, :] * 0.5 * self.detJ[:, None]   # (ne,nq)
-        self.xq = np.einsum('qa,ead->eqd', LQ, X)                # (ne,nq,2)
+        self.xq = np.matmul(LQ, X)                               # (ne,nq,2)
 
     def midnode(self, a, b):
+        if not hasattr(self, '_edge_lookup'):         # built on first use (large meshes rarely need it)
+            self._edge_lookup = {(int(p), int(q)): self.nv + k for k, (p, q) in enumerate(self.edges)}
         return self._edge_lookup[(min(a, b), max(a, b))]
 
     def submesh(self, mask):
@@ -137,7 +143,14 @@ class P2Mesh:
         return np.einsum('eqak,ea->eqk', self.dNx, u[self.cells])
 
     def locate(self, pts):
-        """Return (cell index, xi, eta) for points; cell=-1 if not found."""
+        """Return (cell index, xi, eta) for points; cell=-1 if not found.
+        Compiled bucket search when available (about 20x faster than
+        matplotlib's trapezoid map, which is the fallback)."""
+        from . import ckernels
+        pts = np.atleast_2d(pts)
+        fast = ckernels.cell_locate(self.x, self.cells[:, :3], pts)
+        if fast is not None:
+            return fast
         from matplotlib.tri import Triangulation
         if not hasattr(self, '_finder'):
             self._tri = Triangulation(self.x[:self.nv, 0], self.x[:self.nv, 1], self.cells[:, :3])

@@ -49,6 +49,8 @@ def _load():
         lib.bc_classify.argtypes = [i64, I32, I32, I32, I, U8, i64, I, V, V, V, V, V]
         lib.csr_subblock.restype = i64
         lib.csr_subblock.argtypes = [i64, I32, I32, I, i64, V, V]
+        lib.cell_locate.restype = i64
+        lib.cell_locate.argtypes = [i64, i64, D, I, i64, D, f64, I, D, D]
         lib.coupled_qp.restype = None
         lib.coupled_qp.argtypes = [i64, i64, i64, D, D, D, D, D, D, D, D, D]
         lib.coupled_res.restype = None
@@ -139,6 +141,28 @@ def csr_subblock(indptr, col_loc, row_loc, nu):
     idx = np.empty(n, np.int64)
     lib.csr_subblock(nrows, indptr, col_loc, row_loc, nu, None, _p(idx))
     return rc, idx
+
+
+def cell_locate(xy, cells, pts, tol=1e-10):
+    """(cell, s, t) of points in a mesh of straight-sided triangles
+    (``cells`` with 3 vertex columns used) or convex quadrilaterals (4),
+    cell -1 if outside; None without the compiled kernels.  The first cell
+    found (lowest index) wins."""
+    lib = _load()
+    if lib is None:
+        return None
+    nv = cells.shape[1]
+    if nv not in (3, 4):
+        raise ValueError('cells must have 3 (triangles) or 4 (quadrilaterals) vertex columns')
+    xy = np.ascontiguousarray(xy[:, :2], np.float64)
+    cells = np.ascontiguousarray(cells, np.int64)
+    pts = np.ascontiguousarray(np.atleast_2d(pts)[:, :2], np.float64)
+    n = len(pts)
+    c = np.empty(n, np.int64)
+    s, t = np.empty(n), np.empty(n)
+    if lib.cell_locate(nv, len(cells), xy, cells, n, pts, tol, c, s, t) != 0:
+        return None
+    return c, s, t
 
 
 def _c(a):

@@ -416,6 +416,10 @@ class SteadyCoupledProblem:
             # block even for Newton -- AMG handles it far better than the
             # anisotropic Newton block (cf. Fraters et al. 2019) -- and the
             # viscosity-weighted pressure mass matrix for the Schur complement.
+            # P must keep J's off-diagonal blocks (B, B^T, u-T couplings):
+            # PCFIELDSPLIT takes them from Pmat, and the multiplicative
+            # [u | p | T] sweep is then the block lower-triangular Schur
+            # preconditioner (with zero B blocks it would be block-diagonal).
             P = J.copy()
             inv = (w / eta).sum(1, keepdims=True) / w.sum(1, keepdims=True)
             P[:, Pp, Pp] = -np.einsum('eq,qi,qj->eij', w * inv, LQ_, LQ_)

@@ -163,3 +163,42 @@ def test_schur_split_same_on_every_path():
     its.append(s.last_its)
     assert max(its) - min(its) <= 1, its
     assert max(its) <= 15, its
+
+
+@pytest.mark.parametrize('kind', ['p2', 'q2'])
+def test_compiled_point_location_matches_numpy(kind, monkeypatch):
+    """The compiled bucket search finds a containing cell wherever the
+    numpy/matplotlib fallback does (and boundary points that round-off puts
+    just outside for matplotlib), with reference coordinates that map back
+    to the point, and -1 well outside."""
+    from deepearth import ckernels
+    from deepearth.meshing import polygon_mesh
+    if not ckernels.available():
+        pytest.skip('no compiler')
+    if kind == 'p2':
+        m = polygon_mesh([(0, 0), (2, 0), (2.5, 1), (0, 1.2)], 0.15).mesh      # unstructured
+    else:
+        m = structured_quad_mesh(12)
+        m.x[:, 0] += 0.05 * np.sin(np.pi * m.x[:, 1]) * m.x[:, 0] * (1 - m.x[:, 0])   # skewed quads
+    rng = np.random.default_rng(1)
+    pts = np.concatenate([m.x, rng.uniform(-0.3, 2.6, (400, 2))])
+    c, s, t = m.locate(pts)
+    monkeypatch.setattr(ckernels, 'cell_locate', lambda *a, **k: None)
+    for a in ('_finder', '_tri', '_bins'):
+        if hasattr(m, a):
+            delattr(m, a)
+    c0, s0, t0 = m.locate(pts)
+    assert np.all(c[c0 >= 0] >= 0)
+    ok = c >= 0
+    far = np.all((pts < -0.01) | (pts > 2.51), axis=1)
+    assert np.all(c[far] == -1)
+    # a point on a shared edge may be found in either cell: compare positions
+    if kind == 'p2':
+        X = lambda cc, ss, tt: (m.x[m.cells[cc, 0]] + ss[:, None] * (m.x[m.cells[cc, 1]] - m.x[m.cells[cc, 0]])
+                                + tt[:, None] * (m.x[m.cells[cc, 2]] - m.x[m.cells[cc, 0]]))
+    else:
+        from deepearth.quad import q1_basis
+        X = lambda cc, ss, tt: np.einsum('na,nai->ni', q1_basis(ss, tt)[0], m.x[m.cells[cc, :4]])
+    assert np.allclose(X(c[ok], s[ok], t[ok]), pts[ok], atol=1e-12)
+    ok0 = c0 >= 0
+    assert np.allclose(X(c0[ok0], s0[ok0], t0[ok0]), pts[ok0], atol=1e-12)

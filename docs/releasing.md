@@ -33,13 +33,15 @@ for the first release.
 3. Add the new version DOI to `README.md`, `CITATION.cff` (`identifiers`) and
    `docs/citing.md`, and to the paper's code-availability section. The
    concept ("all versions") DOI stays the same.
-4. **conda-forge**, first release: fork
+4. **conda-forge**, first release only: fork
    [conda-forge/staged-recipes](https://github.com/conda-forge/staged-recipes),
-   copy `packaging/conda-forge/meta.yaml` to `recipes/<name>/meta.yaml`, fill
-   in the version and the tarball's sha256 (the command is in the recipe),
-   and open a pull request. After it is merged, conda-forge creates a
-   feedstock with you as maintainer, and its bot opens the update pull request
-   for each later release on its own.
+   copy `packaging/conda-forge/recipe.yaml` (the v1 recipe format that
+   staged-recipes now asks for) to `recipes/deepearth/recipe.yaml`, and open a
+   pull request (done for v1.0.0 on Dec 19 2026). After it is merged,
+   conda-forge creates the `deepearth-feedstock` repository with you as
+   maintainer, and its bot opens the update pull request for each later
+   release on its own (the version and the tarball's sha256:
+   `curl -sL https://github.com/vbhavsar16/DeepEarth/archive/refs/tags/v<version>.tar.gz | sha256sum`).
 
 ## Benchmark data for a paper
 

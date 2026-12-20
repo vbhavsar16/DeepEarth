@@ -33,17 +33,16 @@ def _l2(s):
 _IDX = {0.0: 0, 0.5: 1, 1.0: 2}
 
 
+_I = np.array([_IDX[r] for r in _REF[:, 0]])
+_J = np.array([_IDX[r] for r in _REF[:, 1]])
+
+
 def q2_basis(s, t):
     """(npts,9) values and (npts,9,2) reference derivatives."""
     Ls, Ds = _l2(np.asarray(s, float))
     Lt, Dt = _l2(np.asarray(t, float))
-    N = np.empty(Ls.shape[:-1] + (9,))
-    dN = np.empty(Ls.shape[:-1] + (9, 2))
-    for a, (rs, rt) in enumerate(_REF):
-        i, j = _IDX[rs], _IDX[rt]
-        N[..., a] = Ls[..., i] * Lt[..., j]
-        dN[..., a, 0] = Ds[..., i] * Lt[..., j]
-        dN[..., a, 1] = Ls[..., i] * Dt[..., j]
+    N = Ls[..., _I] * Lt[..., _J]
+    dN = np.stack([Ds[..., _I] * Lt[..., _J], Ls[..., _I] * Dt[..., _J]], -1)
     return N, dN
 
 
@@ -71,7 +70,9 @@ class Q2Mesh:
         ne = len(q)
         edges = np.concatenate([q[:, [0, 1]], q[:, [1, 2]], q[:, [2, 3]], q[:, [3, 0]]])
         es = np.sort(edges, axis=1)
-        uniq, inv = np.unique(es, axis=0, return_inverse=True)
+        nvk = max(self.nv, 1)          # unique rows through a scalar key (same order, much faster)
+        ukey, inv = np.unique(es[:, 0] * nvk + es[:, 1], return_inverse=True)
+        uniq = np.stack([ukey // nvk, ukey % nvk], axis=1)
         mid = self.nv + inv.ravel().reshape(4, ne).T
         centre = self.nv + len(uniq) + np.arange(ne)
         self.cells = np.hstack([q, mid, centre[:, None]])
@@ -116,17 +117,17 @@ class Q2Mesh:
     def _geom(self):
         Xv = self.x[self.cells[:, :4]]                                  # (ne,4,2)
         _, dN1 = q1_basis(QPTS[:, 0], QPTS[:, 1])                        # (nq,4,2) bilinear map
-        J = np.einsum('qak,eai->eqik', dN1, Xv)                          # (ne,nq,i=x,k=s)
+        J = np.matmul(Xv.transpose(0, 2, 1)[:, None], dN1[None])         # (ne,nq,i=x,k=s)
         det = J[..., 0, 0] * J[..., 1, 1] - J[..., 0, 1] * J[..., 1, 0]
         if np.any(det <= 0):
             raise ValueError('quadrilaterals must be convex and counter-clockwise')
         inv = np.empty_like(J)
         inv[..., 0, 0], inv[..., 1, 1] = J[..., 1, 1] / det, J[..., 0, 0] / det
         inv[..., 0, 1], inv[..., 1, 0] = -J[..., 0, 1] / det, -J[..., 1, 0] / det
-        self.dNx = np.einsum('qak,eqki->eqai', DNQ, inv)                 # (ne,nq,9,2)
+        self.dNx = np.matmul(DNQ[None], inv)                             # (ne,nq,9,2)
         self.wdet = QWTS[None, :] * det
         N1, _ = q1_basis(QPTS[:, 0], QPTS[:, 1])
-        self.xq = np.einsum('qa,eai->eqi', N1, Xv)
+        self.xq = np.matmul(N1, Xv)
 
     def at_quad(self, u):
         return np.einsum('qa,ea...->eq...', NQ, u[self.cells])
@@ -159,6 +160,13 @@ class Q2Mesh:
         ``cells``: search only these cells."""
         pts = np.atleast_2d(np.asarray(pts, float))
         sub = np.arange(self.ne) if cells is None else np.asarray(cells, np.int64)
+        from . import ckernels
+        fast = ckernels.cell_locate(self.x, self.cells[sub, :4], pts, tol) if len(sub) else None
+        if fast is not None:                     # compiled bucket search + Newton
+            c, s, t = fast
+            found = c >= 0
+            c[found] = sub[c[found]]
+            return c, s, t
         key = None if cells is None else sub.tobytes()
         cache = getattr(self, '_bins', None)
         if cache is None or cache[0] != key:

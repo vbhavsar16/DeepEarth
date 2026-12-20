@@ -390,3 +390,120 @@ i64 csr_subblock(i64 nrows, const int32_t *indptr, const int32_t *col_loc, const
   }
   return n;
 }
+
+static inline i64 bucket_of(double v, double o, double h, i64 nb) {
+  double t = (v - o) / h;
+  if (!(t > 0)) return 0;                 /* also NaN */
+  if (t >= (double)nb) return nb - 1;
+  return (i64)t;
+}
+
+/* Reference coordinates of point (px, pz) in cell e: triangles (nv = 3)
+ * by the affine map x = X0 + s (X1 - X0) + t (X2 - X0); convex
+ * quadrilaterals (nv = 4, s, t in [0, 1], vertices counter-clockwise) by
+ * Newton on the bilinear map.  Returns 1 if the point is inside within tol
+ * (and, for quadrilaterals, the map reproduces it to 1e-9 of the cell size). */
+static int ref_coords(i64 nv, const double *xy, const i64 *v, double px, double pz, double tol,
+                      double size, double *s_out, double *t_out) {
+  const double *a = xy + 2 * v[0], *b = xy + 2 * v[1], *c = xy + 2 * v[2];
+  if (nv == 3) {
+    double j00 = b[0] - a[0], j01 = c[0] - a[0], j10 = b[1] - a[1], j11 = c[1] - a[1];
+    double det = j00 * j11 - j01 * j10;
+    double dx = px - a[0], dz = pz - a[1];
+    double s = (j11 * dx - j01 * dz) / det, t = (-j10 * dx + j00 * dz) / det;
+    *s_out = s; *t_out = t;
+    return s >= -tol && t >= -tol && s + t <= 1.0 + tol;
+  }
+  const double *d = xy + 2 * v[3];
+  double s = 0.5, t = 0.5, rx = 0, rz = 0;
+  for (int it = 0; it < 12; it++) {
+    double N0 = (1 - s) * (1 - t), N1 = s * (1 - t), N2 = s * t, N3 = (1 - s) * t;
+    rx = N0 * a[0] + N1 * b[0] + N2 * c[0] + N3 * d[0] - px;
+    rz = N0 * a[1] + N1 * b[1] + N2 * c[1] + N3 * d[1] - pz;
+    double xs = -(1 - t) * a[0] + (1 - t) * b[0] + t * c[0] - t * d[0];
+    double xt = -(1 - s) * a[0] - s * b[0] + s * c[0] + (1 - s) * d[0];
+    double zs = -(1 - t) * a[1] + (1 - t) * b[1] + t * c[1] - t * d[1];
+    double zt = -(1 - s) * a[1] - s * b[1] + s * c[1] + (1 - s) * d[1];
+    double det = xs * zt - xt * zs;
+    double ds = (zt * rx - xt * rz) / det, dt = (-zs * rx + xs * rz) / det;
+    s -= ds; t -= dt;
+    if (fabs(ds) < 1e-14 && fabs(dt) < 1e-14) break;
+  }
+  {
+    double N0 = (1 - s) * (1 - t), N1 = s * (1 - t), N2 = s * t, N3 = (1 - s) * t;
+    rx = N0 * a[0] + N1 * b[0] + N2 * c[0] + N3 * d[0] - px;
+    rz = N0 * a[1] + N1 * b[1] + N2 * c[1] + N3 * d[1] - pz;
+  }
+  *s_out = s; *t_out = t;
+  return s >= -tol && s <= 1 + tol && t >= -tol && t <= 1 + tol && sqrt(rx * rx + rz * rz) <= 1e-9 * size;
+}
+
+/* Point location in a mesh of straight-sided triangles (nv = 3) or convex
+ * quadrilaterals (nv = 4); cells[nv e + k] index the vertices in xy.  For
+ * each point: the first cell (lowest index) that contains it within tol,
+ * with its reference coordinates (see ref_coords); cell = -1 if none.
+ * Candidates come from a uniform bucket grid of the cells' bounding boxes
+ * (about one cell per bucket).  Returns 0, or -1 if out of memory. */
+i64 cell_locate(i64 nv, i64 ne, const double *xy, const i64 *cells, i64 np, const double *pts,
+                double tol, i64 *cell, double *xi, double *eta) {
+  double x0 = INFINITY, z0 = INFINITY, x1 = -INFINITY, z1 = -INFINITY;
+  for (i64 e = 0; e < ne; e++)
+    for (int k = 0; k < nv; k++) {
+      const double *p = xy + 2 * cells[nv * e + k];
+      if (p[0] < x0) x0 = p[0];
+      if (p[0] > x1) x1 = p[0];
+      if (p[1] < z0) z0 = p[1];
+      if (p[1] > z1) z1 = p[1];
+    }
+  i64 nb = (i64)sqrt((double)(ne > 1 ? ne : 1));
+  if (nb < 1) nb = 1;
+  double hx = (x1 - x0) / nb, hz = (z1 - z0) / nb;
+  if (!(hx > 0)) hx = 1e-300;
+  if (!(hz > 0)) hz = 1e-300;
+  i64 *ptr = calloc(nb * nb + 1, sizeof(i64));
+  double *box = malloc(4 * (ne > 0 ? ne : 1) * sizeof(double));
+  if (!ptr || !box) { free(ptr); free(box); return -1; }
+  for (i64 e = 0; e < ne; e++) {
+    double *r = box + 4 * e;
+    r[0] = r[2] = INFINITY; r[1] = r[3] = -INFINITY;
+    for (int k = 0; k < nv; k++) {
+      const double *p = xy + 2 * cells[nv * e + k];
+      if (p[0] < r[0]) r[0] = p[0];
+      if (p[0] > r[1]) r[1] = p[0];
+      if (p[1] < r[2]) r[2] = p[1];
+      if (p[1] > r[3]) r[3] = p[1];
+    }
+    for (i64 i = bucket_of(r[0], x0, hx, nb); i <= bucket_of(r[1], x0, hx, nb); i++)
+      for (i64 j = bucket_of(r[2], z0, hz, nb); j <= bucket_of(r[3], z0, hz, nb); j++) ptr[i * nb + j + 1]++;
+  }
+  for (i64 b = 0; b < nb * nb; b++) ptr[b + 1] += ptr[b];
+  i64 *mem = malloc((ptr[nb * nb] > 0 ? ptr[nb * nb] : 1) * sizeof(i64));
+  i64 *fill = malloc(nb * nb * sizeof(i64));
+  if (!mem || !fill) { free(ptr); free(box); free(mem); free(fill); return -1; }
+  memcpy(fill, ptr, nb * nb * sizeof(i64));
+  for (i64 e = 0; e < ne; e++) {          /* cells in increasing order per bucket */
+    const double *r = box + 4 * e;
+    for (i64 i = bucket_of(r[0], x0, hx, nb); i <= bucket_of(r[1], x0, hx, nb); i++)
+      for (i64 j = bucket_of(r[2], z0, hz, nb); j <= bucket_of(r[3], z0, hz, nb); j++)
+        mem[fill[i * nb + j]++] = e;
+  }
+  for (i64 q = 0; q < np; q++) {
+    double px = pts[2 * q], pz = pts[2 * q + 1];
+    i64 b = bucket_of(px, x0, hx, nb) * nb + bucket_of(pz, z0, hz, nb);
+    cell[q] = -1;
+    xi[q] = eta[q] = 0.0;
+    for (i64 s = ptr[b]; s < ptr[b + 1]; s++) {
+      i64 e = mem[s];
+      const double *r = box + 4 * e;
+      double size = fmax(r[1] - r[0], r[3] - r[2]), m = 1e-9 * size;
+      if (px < r[0] - m || px > r[1] + m || pz < r[2] - m || pz > r[3] + m) continue;
+      double u, w;
+      if (ref_coords(nv, xy, cells + nv * e, px, pz, tol, size, &u, &w)) {
+        cell[q] = e; xi[q] = u; eta[q] = w;
+        break;
+      }
+    }
+  }
+  free(ptr); free(box); free(mem); free(fill);
+  return 0;
+}
