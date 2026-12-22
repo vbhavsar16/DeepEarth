@@ -7,7 +7,7 @@ may change them (listed here under "Breaking").  The version is set in
 
 ## 1.1.0 (2026-12-22)
 
-Archived on Zenodo; <https://doi.org/10.5281/zenodo.25403092> always leads to the latest version. Input files for 1.0.0 run
+Archived on Zenodo (<https://doi.org/10.5281/zenodo.25544324>). Input files for 1.0.0 run
 unchanged.
 
 - Comparison with ASPECT and CitcomCU rerun for all three codes on one machine (Dec 22 2026): on one core and at equal

@@ -10,11 +10,11 @@ used (`deepearth --version`, or `deepearth.__version__`):
 
 - Bhavsar, V. (2026). DeepEarth: PETSc-based modelling of subduction zones
   and mantle convection (version 1.1.0) [software]. Zenodo.
-  <https://doi.org/10.5281/zenodo.25403092>
+  <https://doi.org/10.5281/zenodo.25544324>
 
-That DOI covers all versions and always resolves to the latest release. The
-Zenodo page lists the DOI of each version, for example
-<https://doi.org/10.5281/zenodo.25403093> for version 1.0.0.
+Version 1.0.0 is <https://doi.org/10.5281/zenodo.25403093>. The DOI
+<https://doi.org/10.5281/zenodo.25403092> covers all versions and always
+resolves to the latest release.
 
 DeepEarth builds on earlier work; please cite it too where relevant:
 

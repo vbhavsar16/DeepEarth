@@ -198,9 +198,8 @@ used:
 
 - Bhavsar, V. (2026). DeepEarth: PETSc-based modelling of subduction zones
   and mantle convection (version 1.1.0) [software]. Zenodo.
-  https://doi.org/10.5281/zenodo.25403092
-  (this DOI covers all versions; the Zenodo page lists the DOI of each one,
-  for example 10.5281/zenodo.25403093 for version 1.0.0)
+  https://doi.org/10.5281/zenodo.25544324
+  (for the latest version, whichever it is: https://doi.org/10.5281/zenodo.25403092)
 
 DeepEarth builds on this earlier work; please cite it too where relevant:
 

@@ -15,7 +15,7 @@ GitHub repository
 
 Zenodo
 : an archived, citable copy of each release of the code, with a DOI per
-  version (v1.0.0: <https://doi.org/10.5281/zenodo.25403093>; see [Citing DeepEarth](citing.md)),
+  version (v1.1.0: <https://doi.org/10.5281/zenodo.25544324>; see [Citing DeepEarth](citing.md)),
   and, with each paper, a separate dataset with the large outputs of its runs
   that are too big for the repository (fields, checkpoints, logs). The
   datasets will be listed in the papers.
