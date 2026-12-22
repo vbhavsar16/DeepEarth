@@ -28,6 +28,8 @@ N2S=${N2S:-1024}      # 2D strong: 9.4M unknowns
 N3S=${N3S:-64}        # 3D strong: 64^3 cells, 6.7M unknowns
 W2=${W2:-256}         # 2D weak: 256^2 cells (592k unknowns) per process
 W3=${W3:-32}          # 3D weak: 32^3 cells (0.85M unknowns) per process
+C3=${C3:-"1 1000"}    # 3D strong: viscosity jumps to run
+REP3=${REP3:-2}       # 3D: best of REP3 complete solves (the first is t_first)
 REP2=${REP2:-2}       # 2D: best of REP2 solves (each run also times a second solve, t_resolve)
 MPIRUN=${MPIRUN:-"mpirun --allow-run-as-root --oversubscribe --bind-to core"}
 [ -n "${HOSTFILE:-}" ] && MPIRUN="$MPIRUN --hostfile $HOSTFILE"
@@ -51,8 +53,8 @@ for k in $KINDS; do
     case $k in
       strong2d) run "strong2d n=$N2S np=$p" "$p" "$SW2" iso "$N2S" element=p2 velocity_pc=gmg \
                     solver=iterative repeat=$REP2 ;;
-      strong3d) for c in 1 1000; do
-                  run "strong3d n=$N3S contrast=$c np=$p" "$p" "$SW3" "$N3S,$N3S,$N3S" contrast=$c repeat=2
+      strong3d) for c in $C3; do
+                  run "strong3d n=$N3S contrast=$c np=$p" "$p" "$SW3" "$N3S,$N3S,$N3S" contrast=$c repeat=$REP3
                 done ;;
       weak2d)   r=$(isqrt "$p") || continue
                 n=$((W2 * r)); run "weak2d n=$n np=$p" "$p" "$SW2" iso "$n" element=p2 velocity_pc=gmg \
@@ -64,7 +66,7 @@ for k in $KINDS; do
                   q=$((q / 2)); d=$(((d + 1) % 3))
                 done
                 for c in 1 1000; do
-                  run "weak3d n=$nx,$ny,$nz contrast=$c np=$p" "$p" "$SW3" "$nx,$ny,$nz" contrast=$c repeat=2 \
+                  run "weak3d n=$nx,$ny,$nz contrast=$c np=$p" "$p" "$SW3" "$nx,$ny,$nz" contrast=$c repeat=$REP3 \
                       a=$($PY -c "print($nx / $nz)") b=$($PY -c "print($ny / $nz)")
                 done ;;
     esac

@@ -1,0 +1,1 @@
+{"code": "deepearth", "case": "iso", "n": 512, "element": "p2", "velocity_pc": "gmg", "device": "cpu", "assembly": "auto", "ndof": 2364419, "t_solve": 29.9163, "err_L2": 3.6390597318070446e-09, "mesh": "replicated", "its": 26, "solver": "iterative", "np": 1, "t_assemble": 2.0957, "t_ksp": 20.068, "t_reassemble": 3.0767, "t_resolve": 22.1829, "its_resolve": 26}

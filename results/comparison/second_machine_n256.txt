@@ -1,0 +1,9 @@
+aspect iso r=8 np=1 stokes='block AMG' ltol=1e-7 rc=0 stokes_solves=1 stokes=13.34s
+"case": "iso", "n": 256, "element": "p2", "velocity_pc": "gmg", "device": "cpu", "assembly": "auto", "ndof": 592387, "t_solve": 6.5652
+"case": "iso", "n": 256, "element": "q2", "velocity_pc": "gmg", "device": "cpu", "assembly": "auto", "ndof": 592387, "t_solve": 5.9744
+aspect solcx r=8 np=1 stokes='block AMG' ltol=1e-7 rc=0 stokes_solves=1 stokes=23.1s
+"case": "solcx", "n": 256, "element": "p2", "velocity_pc": "gmg", "device": "cpu", "assembly": "auto", "ndof": 592387, "t_solve": 8.6153
+"case": "solcx", "n": 256, "element": "q2", "velocity_pc": "gmg", "device": "cpu", "assembly": "auto", "ndof": 592387, "t_solve": 8.0044
+aspect tdep r=8 np=1 stokes='block AMG' ltol=1e-7 rc=0 stokes_solves=1 stokes=19.54s
+"case": "tdep", "n": 256, "element": "p2", "velocity_pc": "gmg", "device": "cpu", "assembly": "auto", "ndof": 592387, "t_solve": 8.9939
+"case": "tdep", "n": 256, "element": "q2", "velocity_pc": "gmg", "device": "cpu", "assembly": "auto", "ndof": 592387, "t_solve": 8.2134

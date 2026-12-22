@@ -7,6 +7,8 @@ may change them (listed here under "Breaking").  The version is set in
 
 ## Unreleased
 
+- Comparison with ASPECT and CitcomCU rerun for all three codes on one machine (Dec 22 2026): on one core and at equal
+  accuracy DeepEarth is 1.3-3.7x faster than ASPECT with variable viscosity and 2.9-8.2x with the power law. See docs/code_comparison.md.
 - Faster default solver for the box models (`box`, `solcx`, `solkz`): with `velocity_preconditioner: auto`
   they now give the solver their nested meshes, so it uses geometric multigrid from 30k unknowns instead of
   MUMPS up to 200k per process (SolCx at 592k unknowns on 4 processes: 14 s -> 3.7 s).
@@ -21,6 +23,10 @@ may change them (listed here under "Breaking").  The version is set in
   diagnostics. 3D fields are written as linear hexahedra (each Q2 cell split in eight) for ParaView.
   Template `blankenbach_3d`: Blankenbach case 1a rolls in a 1 x 0.4 x 1 box (the 3D case of the GAUZZ paper).
 - MPI for 3D boxes (`deepearth.hexdist`): block partition, owner-computes assembly, distributed multigrid.
+- Faster multigrid setup and mesh building: point location for the multigrid transfers is compiled (P2-P1 at 2.4 million
+  unknowns: 2.4 s -> 0.95 s), structured meshes are built 4x faster.
+- Scaling results on one node with 64 CPU cores and eight A100 GPUs (`results/gpu/a100_node_2026-12-22`, docs/gpu.md) and the
+  scripts to repeat them on a rented machine (`benchmarks/scaling/rental`).
 - Fixed: `OwnedRows.to_local` could hang on several processes when one process's local numbering equalled
   the global one.
 

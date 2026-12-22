@@ -1,9 +1,16 @@
-aspect iso r=7 np=2 stokes='block AMG' ltol=1e-7 rc=0 stokes_solves=1 stokes=1.55s  wall=2.641103246s
-aspect iso r=8 np=2 stokes='block AMG' ltol=1e-7 rc=0 stokes_solves=1 stokes=7.42s  wall=10.627021441s
-aspect solcx r=7 np=2 stokes='block AMG' ltol=1e-7 rc=0 stokes_solves=1 stokes=2.167s  wall=3.854486079s
-aspect solcx r=8 np=2 stokes='block AMG' ltol=1e-7 rc=0 stokes_solves=1 stokes=10.568s  wall=16.066347064s
-aspect iso r=7 np=4 stokes='block AMG' ltol=1e-7 rc=0 stokes_solves=1 stokes=0.7724s  wall=1.754521655s
-aspect iso r=8 np=4 stokes='block AMG' ltol=1e-7 rc=0 stokes_solves=1 stokes=3.96s  wall=5.777438240s
-aspect solcx r=7 np=4 stokes='block AMG' ltol=1e-7 rc=0 stokes_solves=1 stokes=1.063s points 16641 rel nodal L2 err 7.775e-04
-rel L2 err 7.565e-04 wall=2.531717184s
-aspect solcx r=8 np=4 stokes='block AMG' ltol=1e-7 rc=0 stokes_solves=1 stokes=6.032s  wall=9.729248478s
+aspect iso r=7 np=2 stokes='block AMG' ltol=1e-7 rc=0 stokes_solves=1 stokes=2.476s points 66049 rel nodal L2 err 1.983e-09
+rel L2 err 1.202e-07 wall=4.630021675s
+aspect iso r=8 np=2 stokes='block AMG' ltol=1e-7 rc=0 stokes_solves=1 stokes=10.66s points 263169 rel nodal L2 err 1.007e-09
+rel L2 err 1.506e-08 wall=16.519377070s
+aspect solcx r=7 np=2 stokes='block AMG' ltol=1e-7 rc=0 stokes_solves=1 stokes=3.224s points 66049 rel nodal L2 err 3.901e-08
+rel L2 err 2.580e-06 wall=6.519240048s
+aspect solcx r=8 np=2 stokes='block AMG' ltol=1e-7 rc=0 stokes_solves=1 stokes=15.02s points 263169 rel nodal L2 err 1.285e-08
+rel L2 err 3.227e-07 wall=25.582877530s
+aspect iso r=7 np=4 stokes='block AMG' ltol=1e-7 rc=0 stokes_solves=1 stokes=1.247s points 66049 rel nodal L2 err 1.949e-09
+rel L2 err 1.202e-07 wall=2.883118142s
+aspect iso r=8 np=4 stokes='block AMG' ltol=1e-7 rc=0 stokes_solves=1 stokes=5.716s points 263169 rel nodal L2 err 8.964e-10
+rel L2 err 1.506e-08 wall=9.240416996s
+aspect solcx r=7 np=4 stokes='block AMG' ltol=1e-7 rc=0 stokes_solves=1 stokes=1.593s points 66049 rel nodal L2 err 3.917e-08
+rel L2 err 2.580e-06 wall=4.017632259s
+aspect solcx r=8 np=4 stokes='block AMG' ltol=1e-7 rc=0 stokes_solves=1 stokes=7.586s points 263169 rel nodal L2 err 1.293e-08
+rel L2 err 3.227e-07 wall=14.153524366s

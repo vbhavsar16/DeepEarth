@@ -1,11 +1,10 @@
-citcomcu isoviscous L=6 nel=64x64x32 np=2 accuracy=1e-4 misfit=1e-3 nl_its=1 solve=3.082680s wall=4.730358908s rel L2 err 7.041e-04
-citcomcu isoviscous L=7 nel=128x128x64 np=2 accuracy=1e-4 misfit=1e-3 nl_its=1 solve=23.351005s wall=26.688729532s rel L2 err 1.917e-04
-citcomcu solcx L=6 nel=64x64x32 np=2 accuracy=1e-4 misfit=1e-3 nl_its=1 solve=9.463055s wall=12.163106274s rel L2 err 3.286e-03
-citcomcu solcx L=7 nel=128x128x64 np=2 accuracy=1e-4 misfit=1e-3 nl_its=1 solve=64.391262s wall=67.709546158s rel L2 err 9.928e-04
-citcomcu sdepv L=6 nel=64x64x32 np=2 accuracy=1e-4 misfit=1e-3 nl_its=20 solve=25.418551s wall=27.036110138s rel L2 err 4.678e-03
-citcomcu isoviscous L=6 nel=64x64x32 np=4 accuracy=1e-4 misfit=1e-3 nl_its=1 solve=1.798692s wall=2.420773004s rel L2 err 7.288e-04
-citcomcu isoviscous L=7 nel=128x128x64 np=4 accuracy=1e-4 misfit=1e-3 nl_its=1 solve=13.744335s wall=16.569559330s rel L2 err 1.862e-04
-citcomcu solcx L=6 nel=64x64x32 np=4 accuracy=1e-4 misfit=1e-3 nl_its=1 solve=5.232885s wall=5.807733611s rel L2 err 3.270e-03
-citcomcu solcx L=7 nel=128x128x64 np=4 accuracy=1e-4 misfit=1e-3 nl_its=1 solve=37.290628s wall=39.121370922s rel L2 err 9.045e-04
-citcomcu sdepv L=6 nel=64x64x32 np=4 accuracy=1e-4 misfit=1e-3 nl_its=20 solve=15.933796s wall=16.545468360s rel L2 err 4.676e-03
-ALL_DONE
+citcomcu isoviscous L=6 nel=64x64x32 np=2 accuracy=1e-4 misfit=1e-3 nl_its=1 solve=6.348737s wall=8.382872054s rel L2 err 7.041e-04
+citcomcu isoviscous L=7 nel=128x128x64 np=2 accuracy=1e-4 misfit=1e-3 nl_its=1 solve=40.761763s wall=47.754439717s rel L2 err 1.917e-04
+citcomcu solcx L=6 nel=64x64x32 np=2 accuracy=1e-4 misfit=1e-3 nl_its=1 solve=14.268421s wall=16.320090903s rel L2 err 3.286e-03
+citcomcu solcx L=7 nel=128x128x64 np=2 accuracy=1e-4 misfit=1e-3 nl_its=1 solve=116.037745s wall=122.090641670s rel L2 err 9.928e-04
+citcomcu sdepv L=6 nel=64x64x32 np=2 accuracy=1e-4 misfit=1e-3 nl_its=20 solve=48.225322s wall=50.253371548s rel L2 err 4.678e-03
+citcomcu isoviscous L=6 nel=64x64x32 np=4 accuracy=1e-4 misfit=1e-3 nl_its=1 solve=3.254673s wall=4.057636428s rel L2 err 7.288e-04
+citcomcu isoviscous L=7 nel=128x128x64 np=4 accuracy=1e-4 misfit=1e-3 nl_its=1 solve=22.589566s wall=25.383626106s rel L2 err 1.862e-04
+citcomcu solcx L=6 nel=64x64x32 np=4 accuracy=1e-4 misfit=1e-3 nl_its=1 solve=8.588000s wall=9.403969833s rel L2 err 3.270e-03
+citcomcu solcx L=7 nel=128x128x64 np=4 accuracy=1e-4 misfit=1e-3 nl_its=1 solve=65.650672s wall=69.460603199s rel L2 err 9.045e-04
+citcomcu sdepv L=6 nel=64x64x32 np=4 accuracy=1e-4 misfit=1e-3 nl_its=20 solve=25.825740s wall=28.610569800s rel L2 err 4.676e-03

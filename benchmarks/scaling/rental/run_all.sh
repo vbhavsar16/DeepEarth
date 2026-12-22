@@ -6,6 +6,8 @@
 #   bash run_all.sh full    # ~45-60 min expected on an 8-GPU machine: everything below
 #   bash run_all.sh rerun   # ~35-45 min on an 8-GPU machine: only what the first full run
 #                           # could not do (out of memory) or did badly (see "rerun" below)
+#   bash run_all.sh r3d     # ~40 min: 3D CPU strong and weak scaling again, processes spread
+#                           # over the sockets (the first full run packed them on the first cores)
 #
 # Run it detached so a dropped SSH connection does not stop it:
 #   nohup bash run_all.sh full > run.log 2>&1 &      (then: tail -f run.log)
@@ -93,7 +95,7 @@ log "installed: $(cat "$O/commit.txt")"
 
 SW=benchmarks/common/deepearth_sweep.py
 MPI="mpirun --oversubscribe --bind-to core"
-[ "$MODE" = rerun ] && MPI="mpirun --oversubscribe --map-by numa --bind-to core"   # spread over sockets
+case $MODE in rerun|r3d) MPI="mpirun --oversubscribe --map-by numa --bind-to core" ;; esac   # spread over sockets
 # one GPU per MPI rank: rank i sees only GPU i
 cat > "$W/gpu_bind.sh" <<'EOF'
 #!/bin/bash
@@ -131,6 +133,11 @@ elif [ "$MODE" = rerun ]; then
                    PETSC_OPTIONS="-log_view -log_view_gpu_time" $MPIG -np $NGPU $GB python $SW iso 1024 element=p2 velocity_pc=gmg solver=iterative device=cuda schur_pc=jacobi repeat=1 > $O/log_${NGPU}gpu.txt 2>&1'
   phase r_cpu2d 50 'MPIRUN="mpirun --allow-run-as-root $(echo $MPI | cut -d" " -f2-)" REP2=1 NPS="$CORES" KINDS="strong2d weak2d" \
                     N2S=1024 W2=256 OUT=$O/cpu bash benchmarks/scaling/cpu_scaling.sh'
+elif [ "$MODE" = r3d ]; then
+  # 3D strong: 48^3 cells (2.9M unknowns), 1000x viscosity jump, 1 core .. all cores;
+  # 3D weak: 24^3 cells per process, isoviscous and 1000x jump. Same node type as the 2D runs.
+  phase r_cpu3d 90 'MPIRUN="mpirun --allow-run-as-root $(echo $MPI | cut -d" " -f2-)" NPS="$CORES" KINDS="strong3d weak3d" \
+                    N3S=48 C3=1000 W3=24 REP3=2 OUT=$O/cpu3d bash benchmarks/scaling/cpu_scaling.sh'
 else
   phase gpu1 40 'DEVICE=cuda NP=1 NS=64,128,256,512,1024 STEPS="cpu1 gmg gamg logs" OUT=$O/gpu1 bash benchmarks/gpu/gpu_scaling.sh'
   phase mgpu 45 'for n in 1024 2048; do for g in $GPUS; do

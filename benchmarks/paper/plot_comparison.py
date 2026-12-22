@@ -70,12 +70,12 @@ TITLE = {'iso': 'Isoviscous', 'tdep': 'T-dependent ($10^4$)', 'sdepv': 'Power la
          'solcx': 'SolCx ($10^6$ jump)'}
 
 
-def variant_pts(case, key):
+def variant_pts(case, key, every_nltol=False):
     if key == 'CitcomCU':
         sel = [r for r in rows if r['case'] == case and r['code'] == 'CitcomCU']
     elif key == 'ASPECT':
         sel = [r for r in rows if r['case'] == case and r['code'] == 'ASPECT']
-        if case == 'sdepv':            # its best nonlinear tolerance (see tables)
+        if case == 'sdepv' and not every_nltol:   # one curve: the tolerance that converges furthest
             sel = [r for r in sel if 'nltol=1e-5' in r['variant']]
     elif case == 'sdepv':
         sel = [r for r in rows if r['case'] == case and r['variant'] == 'deepearth newton rtol=1e-08'] \
@@ -145,7 +145,7 @@ for ax, case, letter in ((fig.add_subplot(gs[1, 0]), 'iso', 'e'), (fig.add_subpl
         line(ax, c, [d[k] for k in c], 'CitcomCU')
     base = min(r['t_solve'] for r in par if r['case'] == case and r['n'] == 256 and r['np'] == 1)
     ax.plot(cores, base / cores, color=AXIS, lw=0.6, ls=(0, (1, 1.5)), zorder=0)
-    ax.text(4, base / 4 * 0.80, 'ideal', color=INK2, fontsize=5.5, ha='right', va='top')
+    ax.text(2.9, base / 2.9 * 0.84, 'ideal', color=INK2, fontsize=5.5, ha='right', va='top')
     ax.set_xscale('log', base=2); ax.set_yscale('log')
     ax.set_xticks(cores); ax.set_xticklabels(['1', '2', '4'])
     ax.yaxis.set_major_locator(matplotlib.ticker.FixedLocator([2, 5, 10, 20, 50, 100, 200]))
@@ -167,7 +167,8 @@ NAME = {'iso': 'isoviscous', 'tdep': 'T-dependent', 'sdepv': 'power law', 'solcx
 GREYS = {'iso': DEEPEARTH, 'tdep': '#1b64be', 'sdepv': '#0e3d7e', 'solcx': '#519ced'}   # one-hue ramp
 for case in ('iso', 'tdep', 'sdepv', 'solcx'):
     best = []
-    a_pts = [(r['t'], r['err']) for r in variant_pts(case, 'ASPECT')]
+    # ASPECT at whichever nonlinear tolerance is fastest for each target
+    a_pts = [(r['t'], r['err']) for r in variant_pts(case, 'ASPECT', every_nltol=True)]
     s_pts = [(r['t'], r['err']) for k in ('deepearth P2', 'deepearth Q2') for r in variant_pts(case, k)]
     for tg in targets:
         ts, ta = mt.time_to(s_pts, tg), mt.time_to(a_pts, tg)
@@ -178,17 +179,19 @@ for case in ('iso', 'tdep', 'sdepv', 'solcx'):
         ax.plot(targets[ok], best[ok], color=GREYS[case], lw=1.1, marker=MK[case], ms=3, mew=0.6,
                 mec='white', label=NAME[case])
         i = np.nonzero(ok)[0][-1]
-        dy = {'solcx': 1.12, 'tdep': 0.9}.get(case, 1.0)
-        ax.text(targets[i] * 0.8, best[i] * dy, NAME[case], fontsize=5.5, color=INK, va='center', ha='left')
+        # label at the end of each line, moved clear of the other lines
+        dx, dy, ha = {'solcx': (0.8, 1.12, 'left'), 'tdep': (1.25, 1.17, 'left'),
+                      'sdepv': (2.2, 1.45, 'left')}.get(case, (0.8, 1.0, 'left'))
+        ax.text(targets[i] * dx, best[i] * dy, NAME[case], fontsize=5.5, color=INK, va='center', ha=ha)
 ax.axhline(1, color=AXIS, lw=0.6, ls=(0, (3, 2)), zorder=0)
-ax.text(4e-9, 0.95, 'parity', fontsize=5.5, color=INK2, va='top', ha='right')
+ax.text(2e-9, 0.95, 'parity', fontsize=5.5, color=INK2, va='top', ha='right')
 ax.set_xscale('log'); ax.set_yscale('log'); ax.invert_xaxis()
-ax.set_xlim(1.2e-2, 3e-9)
+ax.set_xlim(1.2e-2, 1.5e-9)
 ax.set_xlabel('Target relative $L_2$ velocity error')
-ax.set_ylabel('Speed-up of DeepEarth over ASPECT\n(1 core, equal accuracy)')
+ax.set_ylabel('Speed-up over ASPECT (1 core)')
 ax.set_title('Speed-up at equal accuracy (best DeepEarth element)', loc='left', fontsize=6.5,
              fontweight='bold', pad=4)
-ax.yaxis.set_major_locator(matplotlib.ticker.FixedLocator([0.5, 1, 2, 3, 5]))
+ax.yaxis.set_major_locator(matplotlib.ticker.FixedLocator([0.5, 1, 2, 3, 5, 8]))
 ax.yaxis.set_major_formatter(matplotlib.ticker.FuncFormatter(lambda v, _: f'{v:g}×'))
 ax.yaxis.set_minor_formatter(NullFormatter())
 style(ax)

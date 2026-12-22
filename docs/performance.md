@@ -189,10 +189,8 @@ Rules for the comparison:
    Docker image or spack) on the same machine, and script the runs in
    `benchmarks/timing/` so anyone can repeat them.
 
-We have **not** run CitcomCU or ASPECT yet, so there is no head-to-head
-number here. The fair first comparison is the multi-sinker/SolCx Stokes
-solve, and it needs the robust iterative Schur solver from §4 first. In
-2D at benchmark sizes, our direct-solver path is already the fast option.
+This plan was carried out: the results are in
+[code_comparison.md](code_comparison.md).
 
 ## Direct or iterative: where `auto` switches (December 18, 2026)
 

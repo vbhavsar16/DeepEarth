@@ -1,0 +1,60 @@
+aspect iso r=3 np=1 stokes='block AMG' ltol=1e-7 rc=0 stokes_solves=1 stokes=0.01183s points 289 rel nodal L2 err 1.198e-04
+rel L2 err 4.936e-04 wall=.925929704s
+aspect iso r=4 np=1 stokes='block AMG' ltol=1e-7 rc=0 stokes_solves=1 stokes=0.02349s points 1089 rel nodal L2 err 7.437e-06
+rel L2 err 6.159e-05 wall=.724429835s
+aspect iso r=5 np=1 stokes='block AMG' ltol=1e-7 rc=0 stokes_solves=1 stokes=0.0879s points 4225 rel nodal L2 err 4.642e-07
+rel L2 err 7.696e-06 wall=.795293962s
+aspect iso r=6 np=1 stokes='block AMG' ltol=1e-7 rc=0 stokes_solves=1 stokes=0.4187s points 16641 rel nodal L2 err 2.933e-08
+rel L2 err 9.619e-07 wall=1.311666586s
+aspect iso r=7 np=1 stokes='block AMG' ltol=1e-7 rc=0 stokes_solves=1 stokes=2.376s points 66049 rel nodal L2 err 2.157e-09
+rel L2 err 1.202e-07 wall=3.843080834s
+aspect iso r=8 np=1 stokes='block AMG' ltol=1e-7 rc=0 stokes_solves=1 stokes=11.74s points 263169 rel nodal L2 err 2.516e-09
+rel L2 err 1.523e-08 wall=15.871343242s
+aspect solcx r=3 np=1 stokes='block AMG' ltol=1e-7 rc=0 stokes_solves=1 stokes=0.00583s points 289 rel nodal L2 err 2.217e-03
+rel L2 err 1.062e-02 wall=.623598257s
+aspect solcx r=4 np=1 stokes='block AMG' ltol=1e-7 rc=0 stokes_solves=1 stokes=0.02703s points 1089 rel nodal L2 err 1.408e-04
+rel L2 err 1.324e-03 wall=.656599841s
+aspect solcx r=5 np=1 stokes='block AMG' ltol=1e-7 rc=0 stokes_solves=1 stokes=0.1082s points 4225 rel nodal L2 err 8.837e-06
+rel L2 err 1.652e-04 wall=.815408746s
+aspect solcx r=6 np=1 stokes='block AMG' ltol=1e-7 rc=0 stokes_solves=1 stokes=0.6725s points 16641 rel nodal L2 err 5.453e-07
+rel L2 err 2.065e-05 wall=1.777032202s
+aspect solcx r=7 np=1 stokes='block AMG' ltol=1e-7 rc=0 stokes_solves=1 stokes=3.647s points 66049 rel nodal L2 err 3.926e-08
+rel L2 err 2.580e-06 wall=6.024492404s
+aspect solcx r=8 np=1 stokes='block AMG' ltol=1e-7 rc=0 stokes_solves=1 stokes=18.95s points 263169 rel nodal L2 err 1.296e-08
+rel L2 err 3.227e-07 wall=27.188344790s
+nltol=1e-3 aspect sdepv r=3 np=1 stokes='block AMG' ltol=1e-7 rc=0 stokes_solves=19 stokes=0.1242s points 289 rel nodal L2 err 5.542e-03
+nltol=1e-3 rel L2 err 4.806e-03 wall=.909117674s
+nltol=1e-3 aspect sdepv r=4 np=1 stokes='block AMG' ltol=1e-7 rc=0 stokes_solves=19 stokes=0.4907s points 1089 rel nodal L2 err 1.868e-03
+nltol=1e-3 rel L2 err 1.826e-03 wall=1.294190793s
+nltol=1e-3 aspect sdepv r=5 np=1 stokes='block AMG' ltol=1e-7 rc=0 stokes_solves=19 stokes=2.611s points 4225 rel nodal L2 err 2.296e-03
+nltol=1e-3 rel L2 err 2.296e-03 wall=3.869644005s
+nltol=1e-3 aspect sdepv r=6 np=1 stokes='block AMG' ltol=1e-7 rc=0 stokes_solves=19 stokes=10.42s points 16641 rel nodal L2 err 2.388e-03
+nltol=1e-3 rel L2 err 2.388e-03 wall=13.140774401s
+nltol=1e-4 aspect sdepv r=3 np=1 stokes='block AMG' ltol=1e-7 rc=0 stokes_solves=24 stokes=0.1178s points 289 rel nodal L2 err 6.794e-03
+nltol=1e-4 rel L2 err 6.159e-03 wall=.762388845s
+nltol=1e-4 aspect sdepv r=4 np=1 stokes='block AMG' ltol=1e-7 rc=0 stokes_solves=25 stokes=0.669s points 1089 rel nodal L2 err 1.058e-03
+nltol=1e-4 rel L2 err 9.641e-04 wall=1.504865799s
+nltol=1e-4 aspect sdepv r=5 np=1 stokes='block AMG' ltol=1e-7 rc=0 stokes_solves=25 stokes=2.697s points 4225 rel nodal L2 err 1.812e-04
+nltol=1e-4 rel L2 err 1.689e-04 wall=3.918476583s
+nltol=1e-4 aspect sdepv r=6 np=1 stokes='block AMG' ltol=1e-7 rc=0 stokes_solves=25 stokes=13.848s points 16641 rel nodal L2 err 1.862e-04
+nltol=1e-4 rel L2 err 1.859e-04 wall=17.097907400s
+nltol=1e-5 aspect sdepv r=3 np=1 stokes='block AMG' ltol=1e-7 rc=0 stokes_solves=30 stokes=0.1574s points 289 rel nodal L2 err 6.990e-03
+nltol=1e-5 rel L2 err 6.368e-03 wall=.897367988s
+nltol=1e-5 aspect sdepv r=4 np=1 stokes='block AMG' ltol=1e-7 rc=0 stokes_solves=30 stokes=0.9619s points 1089 rel nodal L2 err 1.160e-03
+nltol=1e-5 rel L2 err 1.074e-03 wall=1.858147381s
+nltol=1e-5 aspect sdepv r=5 np=1 stokes='block AMG' ltol=1e-7 rc=0 stokes_solves=30 stokes=3.384s points 4225 rel nodal L2 err 1.824e-04
+nltol=1e-5 rel L2 err 1.693e-04 wall=4.827422352s
+nltol=1e-5 aspect sdepv r=6 np=1 stokes='block AMG' ltol=1e-7 rc=0 stokes_solves=30 stokes=14.388s points 16641 rel nodal L2 err 2.738e-05
+nltol=1e-5 rel L2 err 2.552e-05 wall=17.997503991s
+aspect tdep r=3 np=1 stokes='block AMG' ltol=1e-7 rc=0 stokes_solves=1 stokes=0.01177s points 289 rel nodal L2 err 1.283e-02
+rel L2 err 1.893e-02 wall=.874982031s
+aspect tdep r=4 np=1 stokes='block AMG' ltol=1e-7 rc=0 stokes_solves=1 stokes=0.02718s points 1089 rel nodal L2 err 8.591e-04
+rel L2 err 2.946e-03 wall=.702935584s
+aspect tdep r=5 np=1 stokes='block AMG' ltol=1e-7 rc=0 stokes_solves=1 stokes=0.1057s points 4225 rel nodal L2 err 5.319e-05
+rel L2 err 3.888e-04 wall=.787808377s
+aspect tdep r=6 np=1 stokes='block AMG' ltol=1e-7 rc=0 stokes_solves=1 stokes=0.6716s points 16641 rel nodal L2 err 3.272e-06
+rel L2 err 4.932e-05 wall=1.495870853s
+aspect tdep r=7 np=1 stokes='block AMG' ltol=1e-7 rc=0 stokes_solves=1 stokes=3.416s points 66049 rel nodal L2 err 2.019e-07
+rel L2 err 6.216e-06 wall=4.799547039s
+aspect tdep r=8 np=1 stokes='block AMG' ltol=1e-7 rc=0 stokes_solves=1 stokes=15.58s points 263169 rel nodal L2 err 1.745e-08
+rel L2 err 7.418e-07 wall=19.592560197s
