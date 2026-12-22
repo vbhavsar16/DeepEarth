@@ -9,7 +9,7 @@ They print one JSON line per run; `out=<file>` appends it to a file as well.
 | `cpu_scaling.sh` | strong and weak sweeps of the 2D P2 box and the 3D box with `mpirun` on one machine, or on several with `HOSTFILE` |
 | `../gpu/gpu_scaling.sh` | the GPU against 1 core and against all cores of the same machine (2D box problems) |
 | `azure/` | the same runs as Azure Machine Learning jobs |
-| `rental/run_all.sh` | every run above on one rented multi-GPU machine, unattended, with time limits (`test` mode for a 2-GPU check first) |
+| `rental/run_all.sh` | every run above on one rented multi-GPU machine, unattended, with time limits (`test` mode for a 2-GPU check first; `rerun` mode repeats only the 2D GPU and CPU runs, for 80 GB GPUs) |
 
 Timings are the result: run nothing else on the machines while a sweep runs.
 

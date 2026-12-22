@@ -66,10 +66,18 @@ def structured_quad_error(x, z, u, w, order, ref, ngauss=5):
     return float(np.sqrt(num / den))
 
 
-def deepearth_error(mesh, u, ref):
-    """Relative L2 error of a DeepEarth P2 velocity on its own quadrature."""
+def deepearth_error(mesh, u, ref, dist=None):
+    """Relative L2 error of a DeepEarth P2 velocity on its own quadrature
+    (``dist``: the DistributedMesh whose local part ``mesh`` is; each cell
+    is then counted once over all processes)."""
     uq = mesh.at_quad(u)
     ur, wr = ref(mesh.xq[..., 0], mesh.xq[..., 1])
     w = mesh.wdet
-    return float(np.sqrt(np.sum(w * ((uq[..., 0] - ur) ** 2 + (uq[..., 1] - wr) ** 2))
-                         / np.sum(w * (ur ** 2 + wr ** 2))))
+    num = np.sum(w * ((uq[..., 0] - ur) ** 2 + (uq[..., 1] - wr) ** 2), axis=1)
+    den = np.sum(w * (ur ** 2 + wr ** 2), axis=1)
+    if dist is not None:
+        from mpi4py import MPI
+        sel = dist.owned_cell
+        num, den = dist.comm.tompi4py().allreduce(np.array([num[sel].sum(), den[sel].sum()]), op=MPI.SUM)
+        return float(np.sqrt(num / den))
+    return float(np.sqrt(num.sum() / den.sum()))

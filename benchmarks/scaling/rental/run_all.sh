@@ -4,6 +4,8 @@
 #
 #   bash run_all.sh test    # ~10 min on a 2-GPU machine: install, 1 and 2 GPUs, small CPU MPI runs
 #   bash run_all.sh full    # ~45-60 min expected on an 8-GPU machine: everything below
+#   bash run_all.sh rerun   # ~35-45 min on an 8-GPU machine: only what the first full run
+#                           # could not do (out of memory) or did badly (see "rerun" below)
 #
 # Run it detached so a dropped SSH connection does not stop it:
 #   nohup bash run_all.sh full > run.log 2>&1 &      (then: tail -f run.log)
@@ -15,6 +17,17 @@
 #   cpu2d   2D strong (n = 1024) and weak (256^2 cells per core) scaling, 1 core .. all physical cores
 #   cpu3d   3D strong (48^3 cells, 1000x viscosity jump, 8 cores .. all) and weak (24^3 cells per core)
 # The CPU phases run with the GPUs idle, so "all cores" is the full-node baseline for the GPU.
+#
+# Phases of "rerun" (after the Dec 22 2026 run on 8 x 40 GB GPUs; best on 80 GB GPUs):
+#   r_gpu1  one GPU, n = 1024: GMG for iso/tdep/SolCx, and GAMG, which ran out of memory on 40 GB
+#   r_mgpu  1, 2, 4, 8 GPUs at n = 1024 and 2048 (2048 ran out of memory on 1-2 GPUs of 40 GB)
+#   r_cpu2d 2D strong (n = 1024) and weak scaling up to all cores (weak 64 ran out of host memory)
+# PHASES="r_mgpu r_cpu2d" runs only those phases (e.g. on 40 GB GPUs, where r_gpu1's GAMG
+# runs out of memory; PHASES="r_gpu1 r_mgpu" on a small 80 GB machine without many cores).
+# Since then every MPI process builds only its own part of the mesh and multigrid levels
+# (deepearth_sweep.py mesh=distributed), processes are spread over the sockets/NUMA domains
+# instead of packed on the first cores, and every run also times a second solve with new
+# viscosity values (t_resolve), which reuses the setup as Picard/Newton/time steps do.
 #
 # At the end everything is in ~/deepearth_results.tar.gz: copy it to your computer
 #   scp <user>@<machine>:deepearth_results.tar.gz .
@@ -31,6 +44,7 @@ log() { echo "[$(date -u +%H:%M:%S) +$(( ($(date +%s) - T0) / 60 ))min] $*" | te
 left() { echo $(( LIMIT_MIN * 60 - ($(date +%s) - T0) )); }          # seconds left
 phase() {   # phase <name> <max minutes> <command...>: skipped when out of time, killed at its limit
   local name=$1 max=$(( $2 * 60 )); shift 2
+  case " ${PHASES:-$name} " in *" $name "*) ;; *) log "SKIP $name (not in PHASES)"; return ;; esac
   local l; l=$(left)
   [ "$l" -lt 120 ] && { log "SKIP $name (time limit)"; return; }
   [ "$max" -gt "$l" ] && max=$l
@@ -52,9 +66,9 @@ CU=$(nvidia-smi | sed -n 's/.*CUDA Version: *\([0-9]*\.[0-9]*\).*/\1/p')
 case $CU in 12.[6-9]*|1[3-9]*) CU=12.6 ;; esac
 if [ ! -x "$W/env/bin/python" ]; then
   log "installing PETSc 3.25 (CUDA $CU)"
-  curl -fsSL -o "$W/mm" https://github.com/mamba-org/micromamba-releases/releases/latest/download/micromamba-linux-64
-  chmod +x "$W/mm"
-  "$W/mm" create -y -q -r "$W/mamba" -p "$W/env" -c conda-forge python=3.11 "petsc=3.25.*=cuda12_real*" \
+  curl -fsSL -o "$W/micromamba" https://github.com/mamba-org/micromamba-releases/releases/latest/download/micromamba-linux-64
+  chmod +x "$W/micromamba"
+  "$W/micromamba" create -y -q -r "$W/mamba" -p "$W/env" -c conda-forge python=3.11 "petsc=3.25.*=cuda12_real*" \
       "cuda-version=$CU" "petsc4py=3.25.*" mpi4py openmpi scipy matplotlib pyyaml h5py \
       c-compiler cxx-compiler cuda-nvcc > "$O/install.log" 2>&1 || { tail -40 "$O/install.log"; exit 1; }
 fi
@@ -75,6 +89,7 @@ log "installed: $(cat "$O/commit.txt")"
 
 SW=benchmarks/common/deepearth_sweep.py
 MPI="mpirun --oversubscribe --bind-to core"
+[ "$MODE" = rerun ] && MPI="mpirun --oversubscribe --map-by numa --bind-to core"   # spread over sockets
 # one GPU per MPI rank: rank i sees only GPU i
 cat > "$W/gpu_bind.sh" <<'EOF'
 #!/bin/bash
@@ -94,6 +109,24 @@ if [ "$MODE" = test ]; then
   phase t_mgpu 5 'for g in $GPUS; do $MPI -np $g $GB python $SW iso 256,512 element=p2 velocity_pc=gmg solver=iterative device=cuda schur_pc=jacobi repeat=1 | tee -a $O/mgpu.jsonl; done'
   phase t_cpu 5 '$MPI -np 2 python $SW iso 256 element=p2 velocity_pc=gmg solver=iterative repeat=1 | tee -a $O/cpu.jsonl;
                  $MPI -np 2 python benchmarks/scaling/stokes3d_scaling.py 12,12,12 contrast=1000 repeat=1 out=$O/cpu.jsonl'
+elif [ "$MODE" = rerun ]; then
+  # GPU runs: no core binding (an 8-rank GPU run was 10 % faster unbound on Dec 22)
+  MPIG="mpirun --oversubscribe --map-by numa --bind-to none"; export MPIG
+  phase r_gpu1 25 'for c in iso tdep solcx; do
+                     echo "== $c gpu gmg"; python $SW $c 1024 element=p2 velocity_pc=gmg solver=iterative device=cuda schur_pc=jacobi repeat=1 | tee -a $O/gpu1.jsonl
+                     echo "== $c gpu gamg"; python $SW $c 1024 element=p2 velocity_pc=gamg solver=iterative device=cuda schur_pc=jacobi repeat=1 | tee -a $O/gpu1.jsonl
+                   done
+                   PETSC_OPTIONS="-log_view -log_view_gpu_time" python $SW iso 1024 element=p2 velocity_pc=gmg solver=iterative device=cuda schur_pc=jacobi repeat=1 > $O/log_1gpu.txt 2>&1'
+  GMEM=$(nvidia-smi --query-gpu=memory.total --format=csv,noheader,nounits | head -1); export GMEM   # MiB
+  phase r_mgpu 40 'for n in 1024 2048; do for g in $GPUS; do
+                     # n = 2048 (37.8M unknowns) ran out of memory on 2 x 40 GB and ran on 4 x 40 GB: skip what cannot fit
+                     [ $n = 2048 ] && [ $((g * GMEM)) -lt 150000 ] && { echo "== skip n=$n gpus=$g (GPU memory)"; continue; }
+                     echo "== strong n=$n gpus=$g"
+                     $MPIG -np $g $GB python $SW iso $n element=p2 velocity_pc=gmg solver=iterative device=cuda schur_pc=jacobi repeat=1 | tee -a $O/mgpu.jsonl
+                   done; done
+                   PETSC_OPTIONS="-log_view -log_view_gpu_time" $MPIG -np $NGPU $GB python $SW iso 1024 element=p2 velocity_pc=gmg solver=iterative device=cuda schur_pc=jacobi repeat=1 > $O/log_${NGPU}gpu.txt 2>&1'
+  phase r_cpu2d 50 'MPIRUN="mpirun --allow-run-as-root $(echo $MPI | cut -d" " -f2-)" REP2=1 NPS="$CORES" KINDS="strong2d weak2d" \
+                    N2S=1024 W2=256 OUT=$O/cpu bash benchmarks/scaling/cpu_scaling.sh'
 else
   phase gpu1 40 'DEVICE=cuda NP=1 NS=64,128,256,512,1024 STEPS="cpu1 gmg gamg logs" OUT=$O/gpu1 bash benchmarks/gpu/gpu_scaling.sh'
   phase mgpu 45 'for n in 1024 2048; do for g in $GPUS; do

@@ -7,6 +7,8 @@ usage: [mpirun -np P] python deepearth_sweep.py <iso|tdep|sdepv|solcx> 8,16,32,6
          velocity_pc=hypre|gmg|gamg|..., schur_pc=hypre|jacobi|lu|..., krylov=fgmres|gcr
   sdepv (serial coupled SNES): method=newton|picard-newton|picard rtol=1e-8
          linear=auto|block-direct|direct|block-iterative|iterative
+         mesh=distributed|replicated (default: distributed with several processes)
+         resolve=1|0: also time a second solve with new viscosity values (t_resolve)
   any:   repeat=3 (best of N timings), skip=done.jsonl (leave out runs already in that file),
          out=file.jsonl (also append each result line to that file)
 Needs DEEPEARTH_REF for tdep/sdepv (reference made with `ref` as first n list entry
@@ -23,6 +25,10 @@ from deepearth import rheology as R
 
 case, ns = sys.argv[1], sys.argv[2]
 kw = KW = dict(a.split('=', 1) for a in sys.argv[3:])
+from petsc4py import PETSc
+# mesh=distributed (default with several processes): each process holds only
+# its part of the mesh; mesh=replicated: every process holds the whole mesh
+MESH = KW.get('mesh', 'distributed' if PETSc.COMM_WORLD.getSize() > 1 else 'replicated')
 E, SDEPV = np.log(1e4), R.CitcomSDEPV(R.Constant(1.0), 100.0, 3.0)
 
 
@@ -37,11 +43,26 @@ def linear(n):
     from deepearth.gmg import structured_hierarchy
     from deepearth.quad import structured_quad_mesh
     t0 = time.perf_counter()
-    mk = structured_quad_mesh if KW.get('element', 'p2') == 'q2' else fb.structured_mesh
-    H = structured_hierarchy(n, mk) if KW.get('velocity_pc') == 'gmg' else None
-    m = H[-1] if H else mk(n)
+    gmg = KW.get('velocity_pc') == 'gmg'
+    comm = PETSc.COMM_WORLD
+    nc, k = n, 0
+    while nc % 2 == 0 and nc // 2 >= 4 and 2 * (nc // 2) ** 2 >= 16 * comm.getSize():
+        nc, k = nc // 2, k + 1
+    if MESH == 'distributed' and k > 0:
+        # every process builds only its part: a coarse mesh on process 0 is
+        # distributed and refined in parallel (as the deepearth command does)
+        from deepearth.distributed import DistributedMesh
+        el = 'q2q1' if KW.get('element', 'p2') == 'q2' else 'p2p1'
+        dist = DistributedMesh.from_tagged(fb.tagged_box(nc, el) if comm.getRank() == 0 else None, k, comm,
+                                           regions={'box': 0}, boundary_names=['left', 'right', 'bottom', 'top'])
+        m, H, src = dist.mesh, (dist.levels if gmg else None), dist
+    else:
+        mk = structured_quad_mesh if KW.get('element', 'p2') == 'q2' else fb.structured_mesh
+        H = structured_hierarchy(n, mk) if gmg else None
+        m = H[-1] if H else mk(n)
+        src, dist = m, None
     x, z = m.x[:, 0], m.x[:, 1]
-    st = ParallelStokesProblem(m, hierarchy=H, device=KW.get('device'), assembly=KW.get('assembly'))
+    st = ParallelStokesProblem(src, hierarchy=H, device=KW.get('device'), assembly=KW.get('assembly'))
     st.set_velocity_component_bc(np.nonzero((x < 1e-12) | (x > 1 - 1e-12))[0], 0, 0.0)
     st.set_velocity_component_bc(np.nonzero((z < 1e-12) | (z > 1 - 1e-12))[0], 1, 0.0)
     st.set_pressure_bc(0, 0.0)
@@ -67,9 +88,18 @@ def linear(n):
     b = st.assemble(eta, f)[2]
     t_re = time.perf_counter() - t3
     b.destroy()
-    return dict(mesh=m, u=u, ndof=st.ndof, t_setup=t1 - t0, t_solve=t2 - t1, its=st.last_its,
+    # A second solve of the same problem with new viscosity values, as each
+    # Picard/Newton iteration or time step does: the matrices, their device
+    # copies, the multigrid transfer operators and every symbolic product
+    # are kept, only values are recomputed (resolve=0 to skip).
+    t_res = None
+    if KW.get('resolve', '1') != '0':
+        t4 = time.perf_counter()
+        st.solve(eta * 1.5, f, solver=KW.get('solver', 'auto'), **kw)
+        t_res = time.perf_counter() - t4
+    return dict(mesh=m, dist=dist, u=u, ndof=st.ndof, t_setup=t1 - t0, t_solve=t2 - t1, its=st.last_its,
                 solver=st.last_solver, np=st.size, t_assemble=st.t_assemble, t_ksp=st.t_ksp,
-                t_reassemble=t_re)
+                t_reassemble=t_re, t_resolve=t_res, its_resolve=st.last_its if t_res else None)
 
 
 def solve(n, rtol=None):
@@ -124,9 +154,11 @@ for n in todo:
     out = dict(code='deepearth', case=case, n=n, element=KW.get('element', 'p2'),
                velocity_pc=KW.get('velocity_pc', 'auto'), device=KW.get('device', 'cpu'),
                assembly=KW.get('assembly', 'auto'), ndof=int(best['ndof']), t_solve=round(best['t_solve'], 4),
-               err_L2=deepearth_error(best['mesh'], best['u'], ref) if ref else None)
-    for k in ('its', 'solver', 'np', 't_assemble', 't_ksp', 't_reassemble'):
-        if k in best:
+               err_L2=deepearth_error(best['mesh'], best['u'], ref, best.get('dist')) if ref else None)
+    if case in ('iso', 'tdep', 'solcx'):
+        out['mesh'] = MESH
+    for k in ('its', 'solver', 'np', 't_assemble', 't_ksp', 't_reassemble', 't_resolve', 'its_resolve'):
+        if best.get(k) is not None:
             out[k] = round(best[k], 4) if isinstance(best[k], float) else best[k]
     if 'stats' in best:
         out.update(method=kw.get('method', 'newton'), rtol=float(kw.get('rtol', 1e-8)),

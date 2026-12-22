@@ -28,6 +28,7 @@ N2S=${N2S:-1024}      # 2D strong: 9.4M unknowns
 N3S=${N3S:-64}        # 3D strong: 64^3 cells, 6.7M unknowns
 W2=${W2:-256}         # 2D weak: 256^2 cells (592k unknowns) per process
 W3=${W3:-32}          # 3D weak: 32^3 cells (0.85M unknowns) per process
+REP2=${REP2:-2}       # 2D: best of REP2 solves (each run also times a second solve, t_resolve)
 MPIRUN=${MPIRUN:-"mpirun --allow-run-as-root --oversubscribe --bind-to core"}
 [ -n "${HOSTFILE:-}" ] && MPIRUN="$MPIRUN --hostfile $HOSTFILE"
 mkdir -p "$OUT"; J=$OUT/scaling.jsonl; D=$OUT/done.txt; touch "$J" "$D"
@@ -49,13 +50,13 @@ for k in $KINDS; do
   for p in $NPS; do
     case $k in
       strong2d) run "strong2d n=$N2S np=$p" "$p" "$SW2" iso "$N2S" element=p2 velocity_pc=gmg \
-                    solver=iterative repeat=2 ;;
+                    solver=iterative repeat=$REP2 ;;
       strong3d) for c in 1 1000; do
                   run "strong3d n=$N3S contrast=$c np=$p" "$p" "$SW3" "$N3S,$N3S,$N3S" contrast=$c repeat=2
                 done ;;
       weak2d)   r=$(isqrt "$p") || continue
                 n=$((W2 * r)); run "weak2d n=$n np=$p" "$p" "$SW2" iso "$n" element=p2 velocity_pc=gmg \
-                    solver=iterative repeat=2 ;;
+                    solver=iterative repeat=$REP2 ;;
       weak3d)   is_pow2 "$p" || continue
                 nx=$W3 ny=$W3 nz=$W3 q=$p d=0
                 while [ "$q" -gt 1 ]; do
