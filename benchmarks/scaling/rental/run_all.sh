@@ -63,7 +63,9 @@ log "mode $MODE: $NGPU GPUs, $NCORE physical cores, limit $LIMIT_MIN min"
 
 # ---------------------------------------------------------------- install (~5 min)
 CU=$(nvidia-smi | sed -n 's/.*CUDA Version: *\([0-9]*\.[0-9]*\).*/\1/p')
-case $CU in 12.[6-9]*|1[3-9]*) CU=12.6 ;; esac
+# conda-forge's CUDA PETSc needs CUDA 12.6 libraries; a 12.x driver runs them (CUDA minor-version
+# compatibility). Asking for the driver's own 12.2 gave a PETSc that crashed on every run (Dec 22).
+case $CU in 12.*|1[3-9]*) CU=12.6 ;; esac
 if [ ! -x "$W/env/bin/python" ]; then
   log "installing PETSc 3.25 (CUDA $CU)"
   curl -fsSL -o "$W/micromamba" https://github.com/mamba-org/micromamba-releases/releases/latest/download/micromamba-linux-64
@@ -77,8 +79,10 @@ for v in $(env | sed -n 's/^\(\(OMPI\|OPAL\|PMIX\|PRTE\)_[A-Za-z0-9_]*\)=.*/\1/p
 export PATH=$W/env/bin:$PATH OMP_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1 MPLBACKEND=Agg
 export OMPI_ALLOW_RUN_AS_ROOT=1 OMPI_ALLOW_RUN_AS_ROOT_CONFIRM=1
 echo "-use_gpu_aware_mpi 0" > ~/.petscrc
-python -c "from petsc4py import PETSc; m = PETSc.Mat().create(); m.setType('aijcusparse'); print('PETSc', PETSc.Sys.getVersion(), 'CUDA OK')" \
-    | tee -a "$O/progress.txt" || exit 1
+# stop here if PETSc cannot really compute on the GPU (a vector on the device, not only a type name)
+CHK=$(python -c "from petsc4py import PETSc; v = PETSc.Vec().create(); v.setSizes(1000); v.setType('cuda'); v.set(2.0)
+m = PETSc.Mat().create(); m.setType('aijcusparse'); print('PETSc', PETSc.Sys.getVersion(), 'CUDA OK', v.norm())" 2>&1) \
+    && echo "$CHK" | tee -a "$O/progress.txt" || { echo "PETSc CUDA check failed: $CHK" | tee -a "$O/progress.txt"; exit 1; }
 [ -d "$W/DeepEarth" ] || git clone -q https://github.com/vbhavsar16/DeepEarth.git "$W/DeepEarth"
 cd "$W/DeepEarth"; git log --oneline -1 > "$O/commit.txt"; export PYTHONPATH=$PWD
 mkdir -p /tmp/aspect/benchmarks/solcx

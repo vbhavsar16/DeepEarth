@@ -151,38 +151,40 @@ preconditioner and are kept only for the record: `results/gpu/colab_t4.jsonl`
 (Dec 12, PETSc 3.22.3, host assembly; n = 512 GPU total 22.0-23.3 s) and
 `results/gpu/colab_t4_petsc325_*partial.jsonl` (Dec 16, interrupted runs).
 
-## Results: one T4 node, GPU against all 8 CPU cores (Dec 22 2026)
+## Results: A100 nodes, 1-8 GPUs against 64 CPU cores (Dec 22 2026)
 
-Raw data and machine info: `results/gpu/t4_node_2026-12-22/`. One cloud VM
-with an NVIDIA Tesla T4 and 8 cores of an AMD EPYC 7V12; PETSc 3.25.6
-(conda-forge, CUDA 12.4), DeepEarth commit 5fd5cd2, P2-P1, tolerance 1e-8,
-best of 2 runs. Figure: `docs/figures/gpu_scaling_t4_node.pdf`.
+Raw data, machine details and the full tables: `results/gpu/a100_node_2026-12-22/`
+(`README.md`, `summary.csv`). Figure: `docs/figures/scaling_a100.pdf`, made by
+`benchmarks/scaling/plot_a100.py`. Node A has 8 A100-SXM4 40 GB GPUs and 2 AMD EPYC 7532
+CPUs (64 cores). Node B has 2 A100 80 GB PCIe GPUs. PETSc 3.25.6 (CUDA 12.6), P2-P1, GMG,
+tolerance 1e-8. "First" is the whole first solve (mesh, assembly, setup, Krylov). "Second"
+is a solve with new viscosity values that reuses the setup, as every Picard, Newton or
+time step does.
 
-Stokes solve at 2.36M unknowns (n = 512), seconds, solver / total:
+2D isoviscous problem at 9.4M unknowns (n = 1024), node A, seconds, first / second:
 
-| problem | CPU 1 core | CPU 8 cores | T4 GPU (GMG) |
-|---|---:|---:|---:|
-| isoviscous | 11.2 / 15.7 | 3.47 / 4.76 | 2.85 / 6.60 |
-| T-dependent (1e4) | 13.2 / 17.4 | 4.09 / 5.38 | 3.00 / 6.70 |
-| SolCx (1e6 jump) | 13.1 / 17.4 | 4.02 / 5.34 | 3.05 / 6.94 |
+| | 1 | 2 | 4 | 8 | 64 |
+|---|---:|---:|---:|---:|---:|
+| CPU cores | 63.9 / 42.7 | 51.0 / 31.8 | 28.0 / 18.6 | 17.2 / 12.2 | 3.8 / 2.7 |
+| A100 GPUs | 22.7 / 4.03 | 22.1 / 3.65 | 11.4 / 1.85 | 6.6 / 1.08 | |
 
-- **Against one core** the T4 is 3.9-4.4x faster in the solver and 2.4-2.6x in
-  total, a little less than on Colab (4.9-6.2x and 2.6-2.9x), because this
-  node's CPU core is 2.4x faster than Colab's. The T4 itself also ran 2.2x
-  faster here than on Colab (6.6 against 14.4 s total), mostly from the faster
-  host and the Dec 18-19 setup speed-ups (commit 5fd5cd2 against 6daf640).
-- **Against the full node (8 cores) the T4 does not win yet.** Its solver is
-  only 1.2-1.4x faster, and in total the 8 cores are 1.3-1.4x faster than the
-  GPU. The gap is the work outside the Krylov solve (first assembly, 2.4-2.6 s,
-  and setup, 1.3 s), partly on one host core: 3.7-3.9 s against 1.3 s on 8 cores. These are the
-  targets listed under Status below; a bigger GPU (A100/H100, several times the
-  T4's memory bandwidth) is the other half of the answer.
-- **CPU strong scaling on one node:** 3.2-3.3x on 8 cores at 2.36M unknowns,
-  3.4-3.5x at 592k (1.4-1.5x on 2, 1.9-2.2x on 4). Sparse multigrid is
-  bandwidth bound, so the node's memory bandwidth, not its core count, sets
-  this; iteration counts stay within one of the serial ones.
-- Iteration counts and errors are identical to the Colab runs, and two repeats
-  agree within 4.4 %.
+- **Repeated solves are where the GPUs win.** With the setup reused, 8 GPUs are 2.5x
+  faster than all 64 cores at 9.4M unknowns and 3.1x at 37.8M (3.99 against 12.4 s). One
+  GPU is 10.6x faster than one core. For a one-off solve the 64 cores win (3.8 against
+  6.6 s), because the setup runs largely on the host.
+- **Multi-GPU scaling** at 37.8M unknowns: 4 to 8 GPUs gives 1.9x (47.0 to 24.8 s first,
+  7.50 to 3.99 s second). From 1 to 2 GPUs at 9.4M there is almost no gain.
+- **GAMG fits on one 80 GB GPU** at 9.4M unknowns (it ran out of memory on 40 GB), but it
+  takes 5x more iterations, and GMG is 2.4-2.9x faster on the second solve.
+- **What fixed the first run.** In the first run (DeepEarth 5534e82) every MPI process
+  built the whole 2D mesh and multigrid hierarchy, and MPI packed the processes onto the
+  first cores. Now each process builds its own part (DMPlex distribution and parallel
+  refinement), and processes are spread over both sockets. 8 GPUs went from 11.2 to 6.6 s,
+  64 cores from 9.6 to 3.8 s, and 4 to 8 GPUs at 37.8M from 1.17x to 1.9x. The 64-core
+  weak-scaling run, which ran out of 484 GB before, now takes 16.1 s.
+- Not used: n = 2048 on 2 x 80 GB GPUs (32.7 s second solve, about twice what the 4- and
+  8-GPU runs suggest; cause not known yet). Times from nodes A and B are not compared with
+  each other, because their GPUs and host CPUs differ.
 
 ## Status
 

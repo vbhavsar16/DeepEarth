@@ -1,0 +1,9 @@
+[08:13:21 +0min] mode rerun: 8 GPUs, 64 physical cores, limit 60 min
+[08:13:24 +0min] installing PETSc 3.25 (CUDA 12.6)
+PETSc (3, 25, 6) CUDA OK
+[08:14:02 +0min] installed: 5a40089 Distributed mesh in the 2D benchmarks, second-solve timing, rerun mode
+[08:14:02 +0min] SKIP r_gpu1 (not in PHASES)
+[08:14:02 +0min] START r_mgpu (max 40 min)
+[08:19:34 +6min] END r_mgpu (exit 0)
+[08:19:34 +6min] START r_cpu2d (max 50 min)
+[08:28:45 +15min] END r_cpu2d (exit 0)

@@ -1,0 +1,11 @@
+[06:11:53 +0min] mode full: 8 GPUs, 64 physical cores, limit 300 min
+PETSc (3, 25, 6) CUDA OK
+[06:12:05 +0min] installed: 5534e82 3D Stokes and convection models, Busse 1994 and GAUZZ benchmarks, subduction initial conditions, scaling scripts
+[06:12:05 +0min] START gpu1 (max 40 min)
+[06:36:47 +24min] END gpu1 (exit 0)
+[06:36:47 +24min] START mgpu (max 45 min)
+[06:52:34 +40min] END mgpu (exit 0)
+[06:52:34 +40min] START cpu2d (max 60 min)
+[07:08:05 +56min] END cpu2d (exit 0)
+[07:08:05 +56min] START cpu3d (max 90 min)
+[07:33:16 +81min] END cpu3d (exit 0)

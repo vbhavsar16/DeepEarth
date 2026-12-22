@@ -1,0 +1,234 @@
+{"code": "deepearth", "case": "iso", "n": 1024, "element": "p2", "velocity_pc": "gmg", "device": "cuda", "assembly": "auto", "ndof": 9447427, "t_solve": 17.002, "err_L2": 4.915844376355142e-10, "mesh": "distributed", "its": 31, "solver": "iterative", "np": 2, "t_assemble": 0.5226, "t_ksp": 1.7849, "t_reassemble": 0.6966, "t_resolve": 2.3279, "its_resolve": 31}
+****************************************************************************************************************************************************************
+***                                WIDEN YOUR WINDOW TO 160 CHARACTERS.  Use 'enscript -r -fCourier9' to print this document                                 ***
+****************************************************************************************************************************************************************
+
+------------------------------------------------------------------ PETSc Performance Summary: ------------------------------------------------------------------
+
+
+
+      ##########################################################
+      #                                                        #
+      #                       WARNING!!!                       #
+      #                                                        #
+      #   This code was run with -log_view_gpu_time            #
+      #   This provides accurate timing within the GPU kernels #
+      #   but can slow down the entire computation by a        #
+      #   measurable amount. For fastest runs we recommend     #
+      #   not using this option.                               #
+      #                                                        #
+      ##########################################################
+
+
+benchmarks/common/deepearth_sweep.py on a  named vm9a87c19fd9860 with 2 processes and CUDA architecture 80, by root on Tue Dec 22 08:32:02 2026
+Using 1 OpenMP threads
+Using PETSc Release Version 3.25.6, Sep 28, 2026
+
+                         Max       Max/Min     Avg       Total
+Time (sec):           3.242e+01     1.000   3.242e+01
+Objects:              0.000e+00     0.000   0.000e+00
+Flops:                8.974e+10     1.001   8.967e+10  1.793e+11
+Flops/sec:            2.768e+09     1.001   2.766e+09  5.532e+09
+MPI Msg Count:        2.802e+03     1.000   2.802e+03  5.603e+03
+MPI Msg Len (bytes):  6.467e+07     1.001   2.308e+04  1.293e+08
+MPI Reductions:       6.004e+03     1.000
+
+Flop counting convention: 1 flop = 1 real number operation of type (multiply/divide/add/subtract)
+                            e.g., VecAXPY() for real vectors of length N --> 2N flops
+                            and VecAXPY() for complex vectors of length N --> 8N flops
+
+Summary of Stages:   ----- Time ------  ----- Flop ------  --- Messages ---  -- Message Lengths --  -- Reductions --
+                        Avg     %Total     Avg     %Total    Count   %Total     Avg         %Total    Count   %Total
+ 0:      Main Stage: 3.2420e+01 100.0%  1.7934e+11 100.0%  5.603e+03 100.0%  2.308e+04      100.0%  5.984e+03  99.7%
+
+------------------------------------------------------------------------------------------------------------------------
+See the 'Profiling' chapter of the users' manual for details on interpreting output.
+Phase summary info:
+   Count: number of times phase was executed
+   Time and Flop: Max - maximum over all processes
+                  Ratio - ratio of maximum to minimum over all processes
+   Mess: number of messages sent
+   AvgLen: average message length (bytes)
+   Reduct: number of global reductions
+   Global: entire computation
+   Stage: stages of a computation. Set stages with PetscLogStagePush() and PetscLogStagePop().
+      %T - percent time in this phase         %F - percent flop in this phase
+      %M - percent messages in this phase     %L - percent message lengths in this phase
+      %R - percent reductions in this phase
+   Total Mflop/s: 1e-6 * (sum of flop over all processes)/(max time over all processes)
+   GPU Mflop/s: 1e-6 * (sum of flop on GPU over all processes)/(max GPU time over all processes)
+   CpuToGpu Count: total number of CPU to GPU copies per processor
+   CpuToGpu Size (Mbytes): 1e-6 * (total size of CPU to GPU copies per processor)
+   GpuToCpu Count: total number of GPU to CPU copies per processor
+   GpuToCpu Size (Mbytes): 1e-6 * (total size of GPU to CPU copies per processor)
+   GPU %F: percent flops on GPU in this event
+------------------------------------------------------------------------------------------------------------------------
+Event                Count      Time (sec)     Flop                              --- Global ---  --- Stage ----  Total   GPU    - CpuToGpu -   - GpuToCpu - GPU
+                   Max Ratio  Max     Ratio   Max  Ratio  Mess   AvgLen  Reduct  %T %F %M %L %R  %T %F %M %L %R Mflop/s Mflop/s Count   Size   Count   Size  %F
+---------------------------------------------------------------------------------------------------------------------------------------------------------------
+
+--- Event Stage 0: Main Stage
+
+BuildTwoSided        290 1.0 1.0105e-01 2.1 0.00e+00 0.0 3.3e+02 4.1e+00 2.9e+02  0  0  6  0  5   0  0  6  0  5     0       0      0 0.00e+00    0 0.00e+00  0
+BuildTwoSidedF        42 1.0 3.8336e-02 2.2 0.00e+00 0.0 1.8e+01 4.7e+01 4.2e+01  0  0  0  0  1   0  0  0  0  1     0       0      0 0.00e+00    0 0.00e+00  0
+cuBLAS Init            1 1.0 1.5451e-02 1.0 0.00e+00 0.0 0.0e+00 0.0e+00 0.0e+00  0  0  0  0  0   0  0  0  0  0     0       0      0 0.00e+00    0 0.00e+00  0
+DCtxCreate            46 1.0 6.0513e-05 1.1 0.00e+00 0.0 0.0e+00 0.0e+00 0.0e+00  0  0  0  0  0   0  0  0  0  0     0       0      0 0.00e+00    0 0.00e+00  0
+DCtxDestroy           46 1.0 9.2098e-05 1.2 0.00e+00 0.0 0.0e+00 0.0e+00 0.0e+00  0  0  0  0  0   0  0  0  0  0     0       0      0 0.00e+00    0 0.00e+00  0
+DCtxSetUp             46 1.0 7.7561e-05 1.1 0.00e+00 0.0 0.0e+00 0.0e+00 0.0e+00  0  0  0  0  0   0  0  0  0  0     0       0      0 0.00e+00    0 0.00e+00  0
+DCtxSetDevice          4 1.0 2.1843e-04 1.0 0.00e+00 0.0 0.0e+00 0.0e+00 0.0e+00  0  0  0  0  0   0  0  0  0  0     0       0      0 0.00e+00    0 0.00e+00  0
+DCtxDuplicate         44 1.0 1.3261e-04 1.0 0.00e+00 0.0 0.0e+00 0.0e+00 0.0e+00  0  0  0  0  0   0  0  0  0  0     0       0      0 0.00e+00    0 0.00e+00  0
+DCtxWaitForCtx        88 1.0 1.0120e-04 1.0 0.00e+00 0.0 0.0e+00 0.0e+00 0.0e+00  0  0  0  0  0   0  0  0  0  0     0       0      0 0.00e+00    0 0.00e+00  0
+DCtxFork              99 1.0 2.2417e-04 1.0 0.00e+00 0.0 0.0e+00 0.0e+00 0.0e+00  0  0  0  0  0   0  0  0  0  0     0       0      0 0.00e+00    0 0.00e+00  0
+DCtxJoin              99 1.0 1.4542e-04 1.1 0.00e+00 0.0 0.0e+00 0.0e+00 0.0e+00  0  0  0  0  0   0  0  0  0  0     0       0      0 0.00e+00    0 0.00e+00  0
+DCtxSync             418 1.0 1.6854e-02 1.0 0.00e+00 0.0 0.0e+00 0.0e+00 0.0e+00  0  0  0  0  0   0  0  0  0  0     0       0      0 0.00e+00    0 0.00e+00  0
+DCtxMark             448 1.0 6.1082e-04 1.0 0.00e+00 0.0 0.0e+00 0.0e+00 0.0e+00  0  0  0  0  0   0  0  0  0  0     0       0      0 0.00e+00    0 0.00e+00  0
+SFSetGraph           275 1.0 4.0442e-01 1.0 0.00e+00 0.0 0.0e+00 0.0e+00 0.0e+00  1  0  0  0  0   1  0  0  0  0     0       0      0 0.00e+00    0 0.00e+00  0
+SFSetUp              260 1.0 1.4852e+00 1.4 0.00e+00 0.0 6.5e+02 3.9e+03 2.6e+02  4  0 12  2  4   4  0 12  2  4     0       0      0 0.00e+00    0 0.00e+00  0
+SFBcastBegin         454 1.0 1.4426e-01 1.2 0.00e+00 0.0 6.8e+02 5.9e+03 0.0e+00  0  0 12  3  0   0  0 12  3  0     0       0      0 0.00e+00    0 0.00e+00  0
+SFBcastEnd           454 1.0 3.5277e-01 4.7 0.00e+00 0.0 0.0e+00 0.0e+00 0.0e+00  1  0  0  0  0   1  0  0  0  0     0       0      0 0.00e+00    0 0.00e+00  0
+SFReduceBegin        108 1.0 2.0042e-02 1.0 0.00e+00 0.0 7.6e+01 4.5e+04 0.0e+00  0  0  1  3  0   0  0  1  3  0     0       0      0 0.00e+00    8 8.50e-01  0
+SFReduceEnd          108 1.0 2.8000e-02 7.4 0.00e+00 0.0 0.0e+00 0.0e+00 0.0e+00  0  0  0  0  0   0  0  0  0  0     0       0      8 8.50e-01    0 0.00e+00  0
+SFFetchOpBegin        25 1.0 3.5770e-04 2.6 0.00e+00 0.0 1.7e+01 2.6e+04 0.0e+00  0  0  0  0  0   0  0  0  0  0     0       0      0 0.00e+00    0 0.00e+00  0
+SFFetchOpEnd          25 1.0 8.6363e-03 3.5 0.00e+00 0.0 1.7e+01 2.6e+04 0.0e+00  0  0  0  0  0   0  0  0  0  0     0       0      0 0.00e+00    0 0.00e+00  0
+SFCreateEmbed         10 1.0 2.3311e-03 3.5 0.00e+00 0.0 1.1e+01 2.0e+02 0.0e+00  0  0  0  0  0   0  0  0  0  0     0       0      0 0.00e+00    0 0.00e+00  0
+SFDistSection         89 1.0 2.6282e-01 1.1 0.00e+00 0.0 3.4e+02 5.8e+03 8.9e+01  1  0  6  2  1   1  0  6  2  1     0       0      0 0.00e+00    0 0.00e+00  0
+SFSectionSF           97 1.0 1.2897e+00 1.3 0.00e+00 0.0 2.6e+02 1.9e+03 9.7e+01  4  0  5  0  2   4  0  5  0  2     0       0      0 0.00e+00    0 0.00e+00  0
+SFRemoteOff            8 1.0 3.7072e-03 1.3 0.00e+00 0.0 1.8e+01 5.7e+02 1.0e+00  0  0  0  0  0   0  0  0  0  0     0       0      0 0.00e+00    0 0.00e+00  0
+SFPack              3947 1.0 1.2450e-02 1.1 0.00e+00 0.0 0.0e+00 0.0e+00 0.0e+00  0  0  0  0  0   0  0  0  0  0     0       0      0 0.00e+00    0 0.00e+00  0
+SFUnpack            3972 1.0 1.0712e-02 1.3 2.54e+05 0.0 0.0e+00 0.0e+00 0.0e+00  0  0  0  0  0   0  0  0  0  0    24       0      0 0.00e+00    0 0.00e+00 100
+VecDot              3442 1.0 1.8152e-01 1.0 9.38e+09 1.0 0.0e+00 0.0e+00 3.4e+03  1 10  0  0 57   1 10  0  0 58 103266   136759      0 0.00e+00    0 0.00e+00 100
+VecMDot              110 1.0 1.6790e-02 1.0 1.08e+09 1.0 0.0e+00 0.0e+00 1.1e+02  0  1  0  0  2   0  1  0  0  2 128410   290199      0 0.00e+00   99 4.75e-03 100
+VecNorm              285 1.0 2.1520e-02 1.0 8.21e+08 1.0 0.0e+00 0.0e+00 2.8e+02  0  1  0  0  5   0  1  0  0  5 76229   108425      0 0.00e+00    0 0.00e+00 100
+VecScale             445 1.0 1.4038e-02 1.0 6.71e+08 1.0 0.0e+00 0.0e+00 0.0e+00  0  1  0  0  0   0  1  0  0  0 95517   132258      0 0.00e+00    0 0.00e+00 100
+VecCopy             1707 1.0 5.0554e-02 1.0 0.00e+00 0.0 0.0e+00 0.0e+00 0.0e+00  0  0  0  0  0   0  0  0  0  0     0       0     15 1.54e+02    0 0.00e+00  0
+VecSet               764 1.0 1.6136e-02 1.0 0.00e+00 0.0 0.0e+00 0.0e+00 0.0e+00  0  0  0  0  0   0  0  0  0  0     0       0      0 0.00e+00    0 0.00e+00  0
+VecAXPY             3457 1.0 1.3986e-01 1.0 9.42e+09 1.0 0.0e+00 0.0e+00 0.0e+00  0 10  0  0  0   0 10  0  0  0 134576   171365      0 0.00e+00    0 0.00e+00 100
+VecAYPX             2082 1.0 6.6271e-02 1.0 2.78e+09 1.0 0.0e+00 0.0e+00 0.0e+00  0  3  0  0  0   0  3  0  0  0 83833   118803      0 0.00e+00    0 0.00e+00 100
+VecMAXPY             125 1.0 8.8965e-03 1.0 1.86e+09 1.0 0.0e+00 0.0e+00 0.0e+00  0  2  0  0  0   0  2  0  0  0 418059   554012    125 7.00e-03    0 0.00e+00 100
+VecAssemblyBegin       6 1.0 1.1863e-04 1.1 0.00e+00 0.0 1.8e+01 4.7e+01 6.0e+00  0  0  0  0  0   0  0  0  0  0     0       0      0 0.00e+00    0 0.00e+00  0
+VecAssemblyEnd         6 1.0 2.3877e-05 2.3 0.00e+00 0.0 0.0e+00 0.0e+00 0.0e+00  0  0  0  0  0   0  0  0  0  0     0       0      0 0.00e+00    0 0.00e+00  0
+VecPointwiseMult    1371 1.0 4.5913e-02 1.0 8.35e+08 1.0 0.0e+00 0.0e+00 0.0e+00  0  1  0  0  0   0  1  0  0  0 36366   56346     33 1.76e+02    0 0.00e+00 100
+VecReciprocal         22 1.0 2.6155e-03 1.0 1.23e+07 1.0 0.0e+00 0.0e+00 0.0e+00  0  0  0  0  0   0  0  0  0  0  9369   79121      6 8.41e+00    0 0.00e+00 100
+VecScatterBegin     3232 1.0 1.4638e-01 1.0 0.00e+00 0.0 4.0e+03 1.0e+04 6.0e+00  0  0 72 32  0   0  0 72 32  0     0       0     32 3.78e+02 2004 2.05e+01  0
+VecScatterEnd       3232 1.0 7.6418e-02 3.2 2.54e+05 0.0 0.0e+00 0.0e+00 0.0e+00  0  0  0  0  0   0  0  0  0  0     3       0   1938 2.02e+01    0 0.00e+00 100
+VecNormalize         121 1.0 1.5273e-02 1.0 3.24e+08 1.0 0.0e+00 0.0e+00 1.2e+02  0  0  0  0  2   0  0  0  0  2 42344   65866      0 0.00e+00    0 0.00e+00 100
+VecCUDACopyTo        133 1.0 4.9197e-04 1.1 0.00e+00 0.0 0.0e+00 0.0e+00 0.0e+00  0  0  0  0  0   0  0  0  0  0     0       0    133 5.63e+02    0 0.00e+00  0
+VecCUDACopyFrom      124 1.0 1.9479e-02 1.0 0.00e+00 0.0 0.0e+00 0.0e+00 0.0e+00  0  0  0  0  0   0  0  0  0  0     0       0      0 0.00e+00  124 4.76e+02  0
+MatMult             1422 1.0 4.9081e-01 1.0 5.50e+10 1.0 2.8e+03 1.2e+04 0.0e+00  2 61 51 27  0   2 61 51 27  0 223754   313010   1436 4.33e+02 1422 1.77e+01 100
+MatMultAdd           496 1.0 4.6612e-02 1.3 2.26e+09 1.0 5.0e+02 4.1e+03 0.0e+00  0  3  9  2  0   0  3  9  2  0 96787   152976    248 1.02e+00  248 1.02e+00 100
+MatMultTranspose     496 1.0 6.4555e-02 1.0 1.91e+09 1.0 5.0e+02 4.1e+03 0.0e+00  0  2  9  2  0   0  2  9  2  0 59114   108048    248 1.02e+00  248 1.02e+00 100
+MatSolve              62 1.0 1.1230e-02 1.0 6.96e+05 1.0 0.0e+00 0.0e+00 0.0e+00  0  0  0  0  0   0  0  0  0  0   124     131     62 8.04e-02    0 0.00e+00 100
+MatLUFactorSym         1 1.0 1.2262e-04 1.0 0.00e+00 0.0 0.0e+00 0.0e+00 0.0e+00  0  0  0  0  0   0  0  0  0  0     0       0      0 0.00e+00    0 0.00e+00  0
+MatLUFactorNum         2 1.0 9.9950e-03 1.0 2.21e+05 1.0 0.0e+00 0.0e+00 0.0e+00  0  0  0  0  0   0  0  0  0  0    44       0      2 1.30e-03    0 0.00e+00  0
+MatCopy                1 1.0 3.0530e-06 1.1 0.00e+00 0.0 0.0e+00 0.0e+00 0.0e+00  0  0  0  0  0   0  0  0  0  0     0       0      0 0.00e+00    0 0.00e+00  0
+MatConvert            37 1.0 7.0186e-02 1.0 0.00e+00 0.0 0.0e+00 0.0e+00 0.0e+00  0  0  0  0  0   0  0  0  0  0     0       0      0 0.00e+00    0 0.00e+00  0
+MatResidual          496 1.0 1.4692e-01 1.0 1.63e+10 1.0 9.9e+02 1.2e+04 0.0e+00  0 18 18  9  0   0 18 18  9  0 221953   294790    496 6.08e+00  496 6.08e+00 100
+MatAssemblyBegin     323 1.0 3.8755e-02 2.2 0.00e+00 0.0 0.0e+00 0.0e+00 3.6e+01  0  0  0  0  1   0  0  0  0  1     0       0      0 0.00e+00    0 0.00e+00  0
+MatAssemblyEnd       323 1.0 3.5143e-01 1.0 0.00e+00 0.0 7.2e+01 2.9e+03 1.1e+02  1  0  1  0  2   1  0  1  0  2     0       0      0 0.00e+00    0 0.00e+00  0
+MatGetRowIJ            1 1.0 2.9171e-05 1.1 0.00e+00 0.0 0.0e+00 0.0e+00 0.0e+00  0  0  0  0  0   0  0  0  0  0     0       0      0 0.00e+00    0 0.00e+00  0
+MatCreateSubMats       2 1.0 1.4487e-03 1.0 0.00e+00 0.0 0.0e+00 0.0e+00 5.0e+00  0  0  0  0  0   0  0  0  0  0     0       0      0 0.00e+00    0 0.00e+00  0
+MatCreateSubMat       22 1.0 3.9335e+00 1.0 0.00e+00 0.0 8.0e+01 1.3e+04 9.2e+01 12  0  1  1  2  12  0  1  1  2     0       0     50 3.79e+02   80 2.71e+03  0
+MatGetOrdering         1 1.0 8.7816e-05 1.0 0.00e+00 0.0 0.0e+00 0.0e+00 0.0e+00  0  0  0  0  0   0  0  0  0  0     0       0      0 0.00e+00    0 0.00e+00  0
+MatPtAPSymbolic        8 1.0 2.9723e+00 1.0 1.25e+09 1.0 1.8e+02 2.9e+04 9.6e+01  9  1  3  4  2   9  1  3  4  2   843    9410     66 2.61e+03   40 6.39e+02 100
+MatPtAPNumeric        16 1.0 1.1189e-01 1.0 2.51e+09 1.0 3.2e+01 7.1e+04 0.0e+00  0  3  1  2  0   0  3  1  2  0 44804   170333     54 9.02e+02    8 8.50e-01 100
+MatRedundantMat        2 1.0 2.7090e-03 1.0 0.00e+00 0.0 0.0e+00 0.0e+00 5.0e+00  0  0  0  0  0   0  0  0  0  0     0       0      0 0.00e+00    0 0.00e+00  0
+MatGetLocalMat        16 1.0 5.9290e-02 1.2 0.00e+00 0.0 0.0e+00 0.0e+00 0.0e+00  0  0  0  0  0   0  0  0  0  0     0       0     28 2.63e+02    8 9.52e+01  0
+MatGetBrAoCol         16 1.0 5.0613e-03 1.0 0.00e+00 0.0 6.4e+01 2.5e+04 0.0e+00  0  0  1  1  0   0  0  1  1  0     0       0      0 0.00e+00    0 0.00e+00  0
+MatCUSPARSCopyTo      88 1.1 4.2988e-01 1.0 0.00e+00 0.0 0.0e+00 0.0e+00 0.0e+00  1  0  0  0  0   1  0  0  0  0     0       0     84 5.50e+03    0 0.00e+00  0
+MatCUSPARSCopyFr      52 1.0 1.5411e-01 1.0 0.00e+00 0.0 0.0e+00 0.0e+00 0.0e+00  0  0  0  0  0   0  0  0  0  0     0       0      0 0.00e+00   52 2.84e+03  0
+MatCUSPARSGenT         8 1.0 1.8130e-02 1.5 0.00e+00 0.0 0.0e+00 0.0e+00 0.0e+00  0  0  0  0  0   0  0  0  0  0     0       0      0 0.00e+00    0 0.00e+00  0
+MatSetPreallCOO      136 1.0 1.6575e+00 1.0 0.00e+00 0.0 3.2e+01 1.5e+03 5.6e+01  5  0  1  0  1   5  0  1  0  1     0       0     16 3.92e+02    0 0.00e+00  0
+MatSetValuesCOO      144 1.0 1.6613e-02 1.0 0.00e+00 0.0 0.0e+00 0.0e+00 0.0e+00  0  0  0  0  0   0  0  0  0  0     0       0      0 0.00e+00    0 0.00e+00  0
+PCSetUp               14 1.0 4.0783e+00 1.0 1.62e+06 1.0 8.8e+01 8.7e+05 1.0e+02 13  0  2 59  2  13  0  2 59  2     1    7736     42 3.03e+02   63 2.56e+03 86
+PCSetUpOnBlocks        4 1.0 5.3536e+00 1.0 1.10e+10 1.0 4.7e+02 2.2e+04 4.4e+02 17 12  8  8  7  17 12  8  8  7  4101   59966    392 3.76e+03  302 1.24e+03 100
+PCApply              160 1.0 6.2444e-01 1.0 4.14e+10 1.0 3.4e+03 8.6e+03 3.8e+02  2 46 61 23  6   2 46 61 23  6 132482   217479   1733 4.54e+02 1781 3.02e+01 100
+KSPSolve_FS_0        160 1.0 5.3714e-01 1.0 3.89e+10 1.0 3.1e+03 9.2e+03 2.2e+02  2 43 55 22  4   2 43 55 22  4 144687   218553   1559 2.55e+01 1619 2.55e+01 100
+KSPSolve_FS_Schu     160 1.0 1.6199e-02 1.0 3.31e+07 1.0 0.0e+00 0.0e+00 1.6e+02  0  0  0  0  3   0  0  0  0  3  4086   40121      6 1.26e+01    2 4.20e+00 100
+KSPSetUp               8 1.0 5.9388e-02 1.0 0.00e+00 0.0 0.0e+00 0.0e+00 0.0e+00  0  0  0  0  0   0  0  0  0  0     0       0      0 0.00e+00    0 0.00e+00  0
+KSPSolve               4 1.0 1.0857e+00 1.0 7.87e+10 1.0 3.7e+03 9.8e+03 4.0e+03  3 88 67 28 66   3 88 67 28 67 144961   212618   1903 5.33e+02 1941 3.38e+01 100
+KSPGMRESOrthog       270 1.0 3.4144e-01 1.0 2.09e+10 1.0 0.0e+00 0.0e+00 3.6e+03  1 23  0  0 59   1 23  0  0 59 122426   164545    110 4.84e-03   99 4.75e-03 100
+DMRefine               8 1.0 2.3650e+00 1.0 8.35e+03 1.0 1.2e+02 1.3e+03 2.6e+02  7  0  2  0  4   7  0  2  0  4     0       0      0 0.00e+00    0 0.00e+00  0
+DMPlexBuFrCeLi         1 1.0 7.3481e-05 1.2 0.00e+00 0.0 0.0e+00 0.0e+00 1.0e+00  0  0  0  0  0   0  0  0  0  0     0       0      0 0.00e+00    0 0.00e+00  0
+DMPlexBuCoFrCeLi       1 1.0 2.0882e-05 1.4 0.00e+00 0.0 0.0e+00 0.0e+00 0.0e+00  0  0  0  0  0   0  0  0  0  0     0       0      0 0.00e+00    0 0.00e+00  0
+Mesh Partition        10 1.0 8.6297e-01 1.0 0.00e+00 0.0 1.9e+02 3.6e+03 1.3e+02  3  0  3  1  2   3  0  3  1  2     0       0      0 0.00e+00    0 0.00e+00  0
+Mesh Migration        10 1.0 2.9937e+00 1.0 0.00e+00 0.0 8.0e+02 4.4e+03 6.8e+02  9  0 14  3 11   9  0 14  3 11     0       0      0 0.00e+00    0 0.00e+00  0
+DMPlexPartSelf         1 1.0 2.5488e-05 10.6 0.00e+00 0.0 0.0e+00 0.0e+00 0.0e+00  0  0  0  0  0   0  0  0  0  0     0       0      0 0.00e+00    0 0.00e+00  0
+DMPlexPartLblInv      10 1.0 6.7499e-03 5.9 0.00e+00 0.0 0.0e+00 0.0e+00 3.0e+01  0  0  0  0  0   0  0  0  0  1     0       0      0 0.00e+00    0 0.00e+00  0
+DMPlexPartLblSF       10 1.0 4.4884e-01 1.2 0.00e+00 0.0 3.8e+01 3.0e+03 1.0e+01  1  0  1  0  0   1  0  1  0  0     0       0      0 0.00e+00    0 0.00e+00  0
+DMPlexPartStrtSF      10 1.0 1.4394e-01 1.0 0.00e+00 0.0 1.9e+01 1.2e+04 0.0e+00  0  0  0  0  0   0  0  0  0  0     0       0      0 0.00e+00    0 0.00e+00  0
+DMPlexPointSF         10 1.0 3.5388e-02 1.0 0.00e+00 0.0 2.0e+01 1.2e+04 0.0e+00  0  0  0  0  0   0  0  0  0  0     0       0      0 0.00e+00    0 0.00e+00  0
+DMPlexInterp         113 1.0 1.1619e-03 1.0 0.00e+00 0.0 0.0e+00 0.0e+00 5.0e+00  0  0  0  0  0   0  0  0  0  0     0       0      0 0.00e+00    0 0.00e+00  0
+DMPlexDistribute       1 1.0 1.0076e-03 1.1 0.00e+00 0.0 4.8e+01 1.9e+02 7.0e+01  0  0  1  0  1   0  0  1  0  1     0       0      0 0.00e+00    0 0.00e+00  0
+DMPlexDistCones       10 1.0 7.3183e-01 1.0 0.00e+00 0.0 1.1e+02 7.6e+03 2.0e+01  2  0  2  1  0   2  0  2  1  0     0       0      0 0.00e+00    0 0.00e+00  0
+DMPlexDistLabels      10 1.0 1.3155e+00 1.0 0.00e+00 0.0 4.6e+02 3.9e+03 4.5e+02  4  0  8  1  7   4  0  8  1  8     0       0      0 0.00e+00    0 0.00e+00  0
+DMPlexDistOvrlp        9 1.0 3.8939e+00 1.0 0.00e+00 0.0 9.6e+02 4.6e+03 7.8e+02 12  0 17  3 13  12  0 17  3 13     0       0      0 0.00e+00    0 0.00e+00  0
+DMPlexDistField       19 1.0 1.3868e-01 1.0 0.00e+00 0.0 1.6e+02 3.4e+03 5.6e+01  0  0  3  0  1   0  0  3  0  1     0       0      0 0.00e+00    0 0.00e+00  0
+DMPlexStratify       148 1.0 1.1307e-01 1.1 0.00e+00 0.0 0.0e+00 0.0e+00 2.0e+01  0  0  0  0  0   0  0  0  0  0     0       0      0 0.00e+00    0 0.00e+00  0
+DMPlexSymmetrize     148 1.0 1.9380e-01 1.0 0.00e+00 0.0 0.0e+00 0.0e+00 0.0e+00  1  0  0  0  0   1  0  0  0  0     0       0      0 0.00e+00    0 0.00e+00  0
+DMPlexTrSetUp          8 1.0 2.0079e-02 1.0 0.00e+00 0.0 0.0e+00 0.0e+00 0.0e+00  0  0  0  0  0   0  0  0  0  0     0       0      0 0.00e+00    0 0.00e+00  0
+DMPlexTrApply          8 1.0 1.9750e+00 1.0 0.00e+00 0.0 7.1e+01 1.1e+03 8.6e+01  6  0  1  0  1   6  0  1  0  1     0       0      0 0.00e+00    0 0.00e+00  0
+DMPlexTrSizes          8 1.0 3.0264e-01 1.0 0.00e+00 0.0 0.0e+00 0.0e+00 0.0e+00  1  0  0  0  0   1  0  0  0  0     0       0      0 0.00e+00    0 0.00e+00  0
+DMPlexTrCones          8 1.0 5.5490e-01 1.0 0.00e+00 0.0 0.0e+00 0.0e+00 8.0e+00  2  0  0  0  0   2  0  0  0  0     0       0      0 0.00e+00    0 0.00e+00  0
+DMPlexTrSF             8 1.0 2.6946e-02 1.0 0.00e+00 0.0 5.0e+01 1.0e+03 9.0e+00  0  0  1  0  0   0  0  1  0  0     0       0      0 0.00e+00    0 0.00e+00  0
+DMPlexTrLabels         8 1.0 2.5812e-01 1.0 0.00e+00 0.0 0.0e+00 0.0e+00 0.0e+00  1  0  0  0  0   1  0  0  0  0     0       0      0 0.00e+00    0 0.00e+00  0
+DMPlexTrCoords         8 1.0 7.8346e-01 1.0 0.00e+00 0.0 2.1e+01 1.2e+03 4.5e+01  2  0  0  0  1   2  0  0  0  1     0       0      0 0.00e+00    0 0.00e+00  0
+DualSpaceSetUp        32 1.0 1.3505e-02 1.0 4.32e+02 1.0 0.0e+00 0.0e+00 0.0e+00  0  0  0  0  0   0  0  0  0  0     0       0      0 0.00e+00    0 0.00e+00  0
+FESetUp               32 1.0 1.7069e-04 1.0 0.00e+00 0.0 0.0e+00 0.0e+00 0.0e+00  0  0  0  0  0   0  0  0  0  0     0       0      0 0.00e+00    0 0.00e+00  0
+---------------------------------------------------------------------------------------------------------------------------------------------------------------
+
+Object Type          Creations   Destructions. Reports information only for process 0.
+
+--- Event Stage 0: Main Stage
+
+           Container   303            303
+  PetscDeviceContext     4              0
+           Index Set  3674           3674
+   IS L to G Mapping   795            795
+             Section  1326           1326
+   Star Forest Graph  1154           1154
+              Vector   861            861
+              Matrix   584            584
+      Preconditioner    32             32
+       Krylov Solver    30             30
+    Distributed Mesh   372            372
+            DM Label  1093           1093
+          Quadrature   576            576
+      Mesh Transform     8              8
+    GraphPartitioner   148            148
+     Discrete System   564            564
+           Weak Form   564            564
+        Linear Space    48             48
+          Dual Space   208            208
+            FE Space    32             32
+========================================================================================================================
+Average time to get PetscTime(): 3.21e-08
+Average time for MPI_Barrier(): 5.868e-07
+Average time for zero size MPI_Send(): 1.487e-06
+#PETSc Option Table entries:
+-log_view # (source: environment)
+-log_view_gpu_time # (source: environment)
+-use_gpu_aware_mpi 0 # (source: file)
+#End of PETSc Option Table entries
+Compiled without FORTRAN kernels
+Compiled with full precision matrices (default)
+sizeof(short) 2 sizeof(int) 4 sizeof(long) 8 sizeof(void*) 8 sizeof(PetscScalar) 8 sizeof(PetscInt) 4
+Configure options: AR=x86_64-conda-linux-gnu-ar CPP=x86_64-conda-linux-gnu-cpp RANLIB=x86_64-conda-linux-gnu-ranlib CC=mpicc CXX=mpicxx FC=mpifort CPPFLAGS="-DNDEBUG -D_FORTIFY_SOURCE=2 -O2 -isystem /root/env/include  -I/root/env/targets/x86_64-linux/include -I${PREFIX}/targets/x86_64-linux/include" LDFLAGS="-Wl,-O2 -Wl,--sort-common -Wl,--as-needed -Wl,-z,relro -Wl,-z,now -Wl,--disable-new-dtags -Wl,--gc-sections -Wl,--allow-shlib-undefined -Wl,-rpath,/root/env/lib -Wl,-rpath-link,/root/env/lib -L/root/env/lib  -L/root/env/targets/x86_64-linux/lib -L/root/env/targets/x86_64-linux/lib/stubs -L${PREFIX}/targets/x86_64-linux/lib -L${PREFIX}/targets/x86_64-linux/lib/stubs" --COPTFLAGS="-march=nocona -mtune=haswell -ftree-vectorize -fPIC -fstack-protector-strong -fno-plt -O2 -ffunction-sections -pipe -fno-merge-constants -isystem /root/env/include -fdebug-prefix-map=${PREFIX}=/usr/local/src/conda/petsc-3.25.6 -fdebug-prefix-map=/root/env=/usr/local/src/conda-prefix  -I/root/env/targets/x86_64-linux/include -I${PREFIX}/targets/x86_64-linux/include -O3" --CXXOPTFLAGS="-fvisibility-inlines-hidden -fmessage-length=0 -march=nocona -mtune=haswell -ftree-vectorize -fPIC -fstack-protector-strong -fno-plt -O2 -ffunction-sections -pipe -fno-merge-constants -isystem /root/env/include -fdebug-prefix-map=${PREFIX}=/usr/local/src/conda/petsc-3.25.6 -fdebug-prefix-map=/root/env=/usr/local/src/conda-prefix  -I/root/env/targets/x86_64-linux/include -I${PREFIX}/targets/x86_64-linux/include -O3" --FOPTFLAGS="-march=nocona -mtune=haswell -ftree-vectorize -fPIC -fstack-protector-strong -fno-plt -O2 -ffunction-sections -pipe -fno-merge-constants -isystem /root/env/include -I${PREFIX}/include -fdebug-prefix-map=${PREFIX}=/usr/local/src/conda/petsc-3.25.6 -fdebug-prefix-map=/root/env=/usr/local/src/conda-prefix -O3" --CUDAOPTFLAGS=-O3 --with-clib-autodetect=0 --with-cxxlib-autodetect=0 --with-fortranlib-autodetect=0 --with-debugging=0 --with-blas-lib=libblas.so --with-lapack-lib=liblapack.so --with-yaml=1 --with-hdf5=1 --with-fftw=1 --with-hwloc=1 --with-openmp=1 --with-hypre=1 --with-metis=1 --with-mpi=1 --with-mumps=1 --with-parmetis=1 --with-pthread=1 --with-ptscotch=1 --with-shared-libraries --with-ssl=0 --with-scalapack=1 --with-superlu=1 --with-superlu_dist=1 --with-superlu_dist-include=/root/env/include/superlu-dist --with-superlu_dist-lib=-lsuperlu_dist --with-suitesparse=1 --with-suitesparse-dir=/root/env --with-x=0 --with-scalar-type=real --with-cudac=nvcc --with-cuda-lib="-lcudart -lcufft -lcublas -lcusparse -lcusolver -lcurand -lcuda -lnvidia-ml" --with-cuda=1 --with-cuda-include=/root/env/targets/x86_64-linux/include --with-cuda-arch=all-major --prefix=/root/env
+-----------------------------------------
+Libraries compiled on 2026-09-28 21:21:35 on reproducible
+Machine characteristics: Linux-6.17.0-1022-azure-x86_64-with-glibc2.39
+Using PETSc directory: /root/env
+Using PETSc arch: 
+-----------------------------------------
+
+Using C compiler: mpicc  -fPIC -Wall -Wwrite-strings -Wno-unknown-pragmas -Wno-lto-type-mismatch -fstack-protector -fvisibility=hidden -march=nocona -mtune=haswell -ftree-vectorize -fPIC -fstack-protector-strong -fno-plt -O2 -ffunction-sections -pipe -fno-merge-constants -isystem /root/env/include -fdebug-prefix-map=${PREFIX}=/usr/local/src/conda/petsc-3.25.6 -fdebug-prefix-map=/root/env=/usr/local/src/conda-prefix  -I/root/env/targets/x86_64-linux/include -I${PREFIX}/targets/x86_64-linux/include -O3 -DNDEBUG -D_FORTIFY_SOURCE=2 -O2 -isystem /root/env/include  -I/root/env/targets/x86_64-linux/include -I${PREFIX}/targets/x86_64-linux/include -fopenmp
+Using Fortran compiler: mpifort  -fPIC -Wall -ffree-line-length-none -ffree-line-length-0 -Wno-lto-type-mismatch -Wno-unused-dummy-argument -march=nocona -mtune=haswell -ftree-vectorize -fPIC -fstack-protector-strong -fno-plt -O2 -ffunction-sections -pipe -fno-merge-constants -isystem /root/env/include -I${PREFIX}/include -fdebug-prefix-map=${PREFIX}=/usr/local/src/conda/petsc-3.25.6 -fdebug-prefix-map=/root/env=/usr/local/src/conda-prefix -O3   -fopenmp -DNDEBUG -D_FORTIFY_SOURCE=2 -O2 -isystem /root/env/include  -I/root/env/targets/x86_64-linux/include -I${PREFIX}/targets/x86_64-linux/include -fopenmp
+-----------------------------------------
+
+Using include paths: -I/root/env/include -I/root/env/include/suitesparse -I/root/env/include/superlu-dist -I/root/env/targets/x86_64-linux/include
+-----------------------------------------
+
+Using C linker: mpicc
+Using Fortran linker: mpifort
+Using libraries: -Wl,-rpath,/root/env/lib -L/root/env/lib -lpetsc -Wl,-rpath,/root/env/lib -L/root/env/lib -lHYPRE -lspqr -lumfpack -lklu -lcholmod -lamd -lfftw3_mpi -lfftw3 -lsmumps -ldmumps -lcmumps -lzmumps -lmumps_common -lpord -lpthread -lscalapack -lsuperlu_dist -lsuperlu -llapack -lblas -lptesmumps -lptscotchparmetisv3 -lptscotch -lptscotcherr -lesmumps -lscotch -lscotcherr -lhdf5_hl -lhdf5 -lparmetis -lmetis -lm -lyaml -lcudart -lcufft -lcublas -lcusparse -lcusolver -lcurand -lcuda -lnvidia-ml -lhwloc -lquadmath -ldl
+-----------------------------------------
+

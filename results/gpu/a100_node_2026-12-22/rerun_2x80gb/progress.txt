@@ -1,0 +1,8 @@
+[08:22:17 +0min] mode rerun: 2 GPUs, 60 physical cores, limit 45 min
+PETSc (3, 25, 6) CUDA OK
+[08:22:22 +0min] installed: 5a40089 Distributed mesh in the 2D benchmarks, second-solve timing, rerun mode
+[08:22:22 +0min] START r_gpu1 (max 25 min)
+[08:27:41 +5min] END r_gpu1 (exit 0)
+[08:27:41 +5min] START r_mgpu (max 39 min)
+[08:32:03 +9min] END r_mgpu (exit 0)
+[08:32:03 +9min] SKIP r_cpu2d (not in PHASES)

@@ -1,0 +1,289 @@
+config:cli: '--prefix=/root/env' '--disable-dependency-tracking' '--disable-wrapper-runpath' '--enable-mpi-fortran' '--docdir=/home/conda/feedstock_root/build_artifacts/bld/rattler-build_openmpi_hee33aa4_1795189246/work/_noinst/doc' '--mandir=/home/conda/feedstock_root/build_artifacts/bld/rattler-build_openmpi_hee33aa4_1795189246/work/_noinst/man' '--with-mpi-moduledir=${includedir}' '--with-wrapper-ldflags=-Wl,--allow-shlib-undefined' '--with-hwloc=/root/env' '--with-libevent=/root/env' '--with-libfabric=/root/env' '--with-pmix=/root/env' '--with-zlib=/root/env' '--enable-ipv6' '--with-ucx=/root/env' '--with-ucc=/root/env' '--with-cuda=/home/conda/feedstock_root/build_artifacts/bld/rattler-build_openmpi_hee33aa4_1795189246/build_env/targets/x86_64-linux' '--with-io-romio-flags=ac_cv_lib_cudart_cudaStreamSynchronize=no'
+options:mpi_ext:affinity, cuda, ftmpi, rocm, shortfloat
+mca:accelerator:cuda:version:"mca:2.1.0"
+mca:accelerator:cuda:version:"api:1.0.0"
+mca:accelerator:cuda:version:"component:5.0.11"
+mca:btl:smcuda:version:"mca:2.1.0"
+mca:btl:smcuda:version:"api:3.3.0"
+mca:btl:smcuda:version:"component:5.0.11"
+mca:coll:cuda:version:"mca:2.1.0"
+mca:coll:cuda:version:"api:2.4.0"
+mca:coll:cuda:version:"component:5.0.11"
+mca:opal:base:param:opal_built_with_cuda_support:value:true
+mca:opal:base:param:opal_built_with_cuda_support:source:default
+mca:opal:base:param:opal_built_with_cuda_support:status:read-only
+mca:opal:base:param:opal_built_with_cuda_support:level:4
+mca:opal:base:param:opal_built_with_cuda_support:help:Whether CUDA GPU buffer support is built into library or not
+mca:opal:base:param:opal_built_with_cuda_support:enumerator:value:0:false
+mca:opal:base:param:opal_built_with_cuda_support:enumerator:value:1:true
+mca:opal:base:param:opal_built_with_cuda_support:deprecated:no
+mca:opal:base:param:opal_built_with_cuda_support:type:bool
+mca:opal:base:param:opal_built_with_cuda_support:synonym:name:mpi_built_with_cuda_support
+mca:opal:base:param:opal_built_with_cuda_support:disabled:false
+mca:opal:base:param:opal_cuda_support:value:false
+mca:opal:base:param:opal_cuda_support:source:file (/root/env/etc/openmpi-mca-params.conf:62)
+mca:opal:base:param:opal_cuda_support:status:writeable
+mca:opal:base:param:opal_cuda_support:level:3
+mca:opal:base:param:opal_cuda_support:help:Whether CUDA GPU buffer support is enabled or not
+mca:opal:base:param:opal_cuda_support:enumerator:value:0:false
+mca:opal:base:param:opal_cuda_support:enumerator:value:1:true
+mca:opal:base:param:opal_cuda_support:deprecated:no
+mca:opal:base:param:opal_cuda_support:type:bool
+mca:opal:base:param:opal_cuda_support:synonym:name:mpi_cuda_support
+mca:opal:base:param:opal_cuda_support:disabled:false
+mca:opal:base:param:opal_warn_on_missing_libcuda:value:false
+mca:opal:base:param:opal_warn_on_missing_libcuda:source:file (/root/env/etc/openmpi-mca-params.conf:61)
+mca:opal:base:param:opal_warn_on_missing_libcuda:status:writeable
+mca:opal:base:param:opal_warn_on_missing_libcuda:level:3
+mca:opal:base:param:opal_warn_on_missing_libcuda:help:Whether to print a message when CUDA support is enabled but libcuda is not found
+mca:opal:base:param:opal_warn_on_missing_libcuda:enumerator:value:0:false
+mca:opal:base:param:opal_warn_on_missing_libcuda:enumerator:value:1:true
+mca:opal:base:param:opal_warn_on_missing_libcuda:deprecated:no
+mca:opal:base:param:opal_warn_on_missing_libcuda:type:bool
+mca:opal:base:param:opal_warn_on_missing_libcuda:disabled:false
+mca:btl:self:param:btl_self_accelerator_max_send_size:help:Maximum size (in bytes) of a single GPU "phase 2" fragment of a long message when using the pipeline protocol (must be >= 1) (only valid on smcuda btl)
+mca:btl:ofi:param:btl_ofi_accelerator_max_send_size:help:Maximum size (in bytes) of a single GPU "phase 2" fragment of a long message when using the pipeline protocol (must be >= 1) (only valid on smcuda btl)
+mca:btl:sm:param:btl_sm_accelerator_max_send_size:help:Maximum size (in bytes) of a single GPU "phase 2" fragment of a long message when using the pipeline protocol (must be >= 1) (only valid on smcuda btl)
+mca:btl:vader:param:btl_vader_accelerator_max_send_size:help:Maximum size (in bytes) of a single GPU "phase 2" fragment of a long message when using the pipeline protocol (must be >= 1) (only valid on smcuda btl)
+mca:btl:tcp:param:btl_tcp_accelerator_max_send_size:help:Maximum size (in bytes) of a single GPU "phase 2" fragment of a long message when using the pipeline protocol (must be >= 1) (only valid on smcuda btl)
+mca:btl:uct:param:btl_uct_accelerator_max_send_size:help:Maximum size (in bytes) of a single GPU "phase 2" fragment of a long message when using the pipeline protocol (must be >= 1) (only valid on smcuda btl)
+mca:btl:smcuda:param:btl_smcuda_min_size:value:134217728
+mca:btl:smcuda:param:btl_smcuda_min_size:source:default
+mca:btl:smcuda:param:btl_smcuda_min_size:status:read-only
+mca:btl:smcuda:param:btl_smcuda_min_size:level:9
+mca:btl:smcuda:param:btl_smcuda_min_size:help:Minimum size of the common/sm mpool shared memory file
+mca:btl:smcuda:param:btl_smcuda_min_size:deprecated:no
+mca:btl:smcuda:param:btl_smcuda_min_size:type:unsigned_long
+mca:btl:smcuda:param:btl_smcuda_min_size:disabled:false
+mca:btl:smcuda:param:btl_smcuda_free_list_num:value:8
+mca:btl:smcuda:param:btl_smcuda_free_list_num:source:default
+mca:btl:smcuda:param:btl_smcuda_free_list_num:status:read-only
+mca:btl:smcuda:param:btl_smcuda_free_list_num:level:5
+mca:btl:smcuda:param:btl_smcuda_free_list_num:deprecated:no
+mca:btl:smcuda:param:btl_smcuda_free_list_num:type:int
+mca:btl:smcuda:param:btl_smcuda_free_list_num:disabled:false
+mca:btl:smcuda:param:btl_smcuda_free_list_max:value:-1
+mca:btl:smcuda:param:btl_smcuda_free_list_max:source:default
+mca:btl:smcuda:param:btl_smcuda_free_list_max:status:read-only
+mca:btl:smcuda:param:btl_smcuda_free_list_max:level:5
+mca:btl:smcuda:param:btl_smcuda_free_list_max:deprecated:no
+mca:btl:smcuda:param:btl_smcuda_free_list_max:type:int
+mca:btl:smcuda:param:btl_smcuda_free_list_max:disabled:false
+mca:btl:smcuda:param:btl_smcuda_free_list_inc:value:64
+mca:btl:smcuda:param:btl_smcuda_free_list_inc:source:default
+mca:btl:smcuda:param:btl_smcuda_free_list_inc:status:read-only
+mca:btl:smcuda:param:btl_smcuda_free_list_inc:level:5
+mca:btl:smcuda:param:btl_smcuda_free_list_inc:deprecated:no
+mca:btl:smcuda:param:btl_smcuda_free_list_inc:type:int
+mca:btl:smcuda:param:btl_smcuda_free_list_inc:disabled:false
+mca:btl:smcuda:param:btl_smcuda_max_procs:value:-1
+mca:btl:smcuda:param:btl_smcuda_max_procs:source:default
+mca:btl:smcuda:param:btl_smcuda_max_procs:status:read-only
+mca:btl:smcuda:param:btl_smcuda_max_procs:level:5
+mca:btl:smcuda:param:btl_smcuda_max_procs:deprecated:no
+mca:btl:smcuda:param:btl_smcuda_max_procs:type:int
+mca:btl:smcuda:param:btl_smcuda_max_procs:disabled:false
+mca:btl:smcuda:param:btl_smcuda_fifo_size:value:4096
+mca:btl:smcuda:param:btl_smcuda_fifo_size:source:default
+mca:btl:smcuda:param:btl_smcuda_fifo_size:status:read-only
+mca:btl:smcuda:param:btl_smcuda_fifo_size:level:4
+mca:btl:smcuda:param:btl_smcuda_fifo_size:deprecated:no
+mca:btl:smcuda:param:btl_smcuda_fifo_size:type:unsigned_int
+mca:btl:smcuda:param:btl_smcuda_fifo_size:disabled:false
+mca:btl:smcuda:param:btl_smcuda_num_fifos:value:1
+mca:btl:smcuda:param:btl_smcuda_num_fifos:source:default
+mca:btl:smcuda:param:btl_smcuda_num_fifos:status:read-only
+mca:btl:smcuda:param:btl_smcuda_num_fifos:level:4
+mca:btl:smcuda:param:btl_smcuda_num_fifos:deprecated:no
+mca:btl:smcuda:param:btl_smcuda_num_fifos:type:int
+mca:btl:smcuda:param:btl_smcuda_num_fifos:disabled:false
+mca:btl:smcuda:param:btl_smcuda_fifo_lazy_free:value:120
+mca:btl:smcuda:param:btl_smcuda_fifo_lazy_free:source:default
+mca:btl:smcuda:param:btl_smcuda_fifo_lazy_free:status:read-only
+mca:btl:smcuda:param:btl_smcuda_fifo_lazy_free:level:5
+mca:btl:smcuda:param:btl_smcuda_fifo_lazy_free:deprecated:no
+mca:btl:smcuda:param:btl_smcuda_fifo_lazy_free:type:unsigned_int
+mca:btl:smcuda:param:btl_smcuda_fifo_lazy_free:disabled:false
+mca:btl:smcuda:param:btl_smcuda_sm_extra_procs:value:0
+mca:btl:smcuda:param:btl_smcuda_sm_extra_procs:source:default
+mca:btl:smcuda:param:btl_smcuda_sm_extra_procs:status:read-only
+mca:btl:smcuda:param:btl_smcuda_sm_extra_procs:level:9
+mca:btl:smcuda:param:btl_smcuda_sm_extra_procs:deprecated:no
+mca:btl:smcuda:param:btl_smcuda_sm_extra_procs:type:int
+mca:btl:smcuda:param:btl_smcuda_sm_extra_procs:disabled:false
+mca:btl:smcuda:param:btl_smcuda_allocator:value:bucket
+mca:btl:smcuda:param:btl_smcuda_allocator:source:default
+mca:btl:smcuda:param:btl_smcuda_allocator:status:read-only
+mca:btl:smcuda:param:btl_smcuda_allocator:level:9
+mca:btl:smcuda:param:btl_smcuda_allocator:help:Name of allocator component to use for btl/smcuda allocations
+mca:btl:smcuda:param:btl_smcuda_allocator:deprecated:no
+mca:btl:smcuda:param:btl_smcuda_allocator:type:string
+mca:btl:smcuda:param:btl_smcuda_allocator:disabled:false
+mca:btl:smcuda:param:btl_smcuda_use_cuda_ipc:value:1
+mca:btl:smcuda:param:btl_smcuda_use_cuda_ipc:source:default
+mca:btl:smcuda:param:btl_smcuda_use_cuda_ipc:status:read-only
+mca:btl:smcuda:param:btl_smcuda_use_cuda_ipc:level:4
+mca:btl:smcuda:param:btl_smcuda_use_cuda_ipc:deprecated:no
+mca:btl:smcuda:param:btl_smcuda_use_cuda_ipc:type:int
+mca:btl:smcuda:param:btl_smcuda_use_cuda_ipc:disabled:false
+mca:btl:smcuda:param:btl_smcuda_use_cuda_ipc_same_gpu:value:1
+mca:btl:smcuda:param:btl_smcuda_use_cuda_ipc_same_gpu:source:default
+mca:btl:smcuda:param:btl_smcuda_use_cuda_ipc_same_gpu:status:read-only
+mca:btl:smcuda:param:btl_smcuda_use_cuda_ipc_same_gpu:level:4
+mca:btl:smcuda:param:btl_smcuda_use_cuda_ipc_same_gpu:deprecated:no
+mca:btl:smcuda:param:btl_smcuda_use_cuda_ipc_same_gpu:type:int
+mca:btl:smcuda:param:btl_smcuda_use_cuda_ipc_same_gpu:disabled:false
+mca:btl:smcuda:param:btl_smcuda_cuda_ipc_verbose:value:0
+mca:btl:smcuda:param:btl_smcuda_cuda_ipc_verbose:source:default
+mca:btl:smcuda:param:btl_smcuda_cuda_ipc_verbose:status:read-only
+mca:btl:smcuda:param:btl_smcuda_cuda_ipc_verbose:level:4
+mca:btl:smcuda:param:btl_smcuda_cuda_ipc_verbose:deprecated:no
+mca:btl:smcuda:param:btl_smcuda_cuda_ipc_verbose:type:int
+mca:btl:smcuda:param:btl_smcuda_cuda_ipc_verbose:disabled:false
+mca:btl:smcuda:param:btl_smcuda_exclusivity:value:0
+mca:btl:smcuda:param:btl_smcuda_exclusivity:source:default
+mca:btl:smcuda:param:btl_smcuda_exclusivity:status:read-only
+mca:btl:smcuda:param:btl_smcuda_exclusivity:level:7
+mca:btl:smcuda:param:btl_smcuda_exclusivity:help:BTL exclusivity (must be >= 0)
+mca:btl:smcuda:param:btl_smcuda_exclusivity:deprecated:no
+mca:btl:smcuda:param:btl_smcuda_exclusivity:type:unsigned_int
+mca:btl:smcuda:param:btl_smcuda_exclusivity:disabled:false
+mca:btl:smcuda:param:btl_smcuda_flags:value:send
+mca:btl:smcuda:param:btl_smcuda_flags:source:default
+mca:btl:smcuda:param:btl_smcuda_flags:status:read-only
+mca:btl:smcuda:param:btl_smcuda_flags:level:5
+mca:btl:smcuda:param:btl_smcuda_flags:help:BTL bit flags (general flags: send, put, get, in-place, hetero-rdma, atomics, fetching-atomics)
+mca:btl:smcuda:param:btl_smcuda_flags:enumerator:value:1:send
+mca:btl:smcuda:param:btl_smcuda_flags:enumerator:value:2:put
+mca:btl:smcuda:param:btl_smcuda_flags:enumerator:value:4:get
+mca:btl:smcuda:param:btl_smcuda_flags:enumerator:value:8:inplace
+mca:btl:smcuda:param:btl_smcuda_flags:enumerator:value:16384:signaled
+mca:btl:smcuda:param:btl_smcuda_flags:enumerator:value:32768:atomics
+mca:btl:smcuda:param:btl_smcuda_flags:enumerator:value:65536:fetching-atomics
+mca:btl:smcuda:param:btl_smcuda_flags:enumerator:value:131072:static
+mca:btl:smcuda:param:btl_smcuda_flags:enumerator:value:1024:accelerator-put
+mca:btl:smcuda:param:btl_smcuda_flags:enumerator:value:2048:accelerator-get
+mca:btl:smcuda:param:btl_smcuda_flags:enumerator:value:4096:accelerator-async-send
+mca:btl:smcuda:param:btl_smcuda_flags:enumerator:value:8192:accelerator-async-recv
+mca:btl:smcuda:param:btl_smcuda_flags:enumerator:value:512:failover
+mca:btl:smcuda:param:btl_smcuda_flags:enumerator:value:16:need-ack
+mca:btl:smcuda:param:btl_smcuda_flags:enumerator:value:32:need-csum
+mca:btl:smcuda:param:btl_smcuda_flags:enumerator:value:256:hetero-rdma
+mca:btl:smcuda:param:btl_smcuda_flags:enumerator:value:524288:rdma-flush
+mca:btl:smcuda:param:btl_smcuda_flags:enumerator:value:1048576:put-am
+mca:btl:smcuda:param:btl_smcuda_flags:enumerator:value:2097152:get_am
+mca:btl:smcuda:param:btl_smcuda_flags:enumerator:value:4194304:atomic-am
+mca:btl:smcuda:param:btl_smcuda_flags:enumerator:value:8388608:rdma-remote-completion
+mca:btl:smcuda:param:btl_smcuda_flags:deprecated:no
+mca:btl:smcuda:param:btl_smcuda_flags:type:unsigned_int
+mca:btl:smcuda:param:btl_smcuda_flags:disabled:false
+mca:btl:smcuda:param:btl_smcuda_atomic_flags:value:
+mca:btl:smcuda:param:btl_smcuda_atomic_flags:source:default
+mca:btl:smcuda:param:btl_smcuda_atomic_flags:status:read-only
+mca:btl:smcuda:param:btl_smcuda_atomic_flags:level:5
+mca:btl:smcuda:param:btl_smcuda_atomic_flags:help:BTL atomic support flags
+mca:btl:smcuda:param:btl_smcuda_atomic_flags:enumerator:value:1:add
+mca:btl:smcuda:param:btl_smcuda_atomic_flags:enumerator:value:512:and
+mca:btl:smcuda:param:btl_smcuda_atomic_flags:enumerator:value:1024:or
+mca:btl:smcuda:param:btl_smcuda_atomic_flags:enumerator:value:2048:xor
+mca:btl:smcuda:param:btl_smcuda_atomic_flags:enumerator:value:4096:land
+mca:btl:smcuda:param:btl_smcuda_atomic_flags:enumerator:value:8192:lor
+mca:btl:smcuda:param:btl_smcuda_atomic_flags:enumerator:value:16384:lxor
+mca:btl:smcuda:param:btl_smcuda_atomic_flags:enumerator:value:65536:swap
+mca:btl:smcuda:param:btl_smcuda_atomic_flags:enumerator:value:1048576:min
+mca:btl:smcuda:param:btl_smcuda_atomic_flags:enumerator:value:2097152:max
+mca:btl:smcuda:param:btl_smcuda_atomic_flags:enumerator:value:268435456:compare-and-swap
+mca:btl:smcuda:param:btl_smcuda_atomic_flags:enumerator:value:536870912:global
+mca:btl:smcuda:param:btl_smcuda_atomic_flags:deprecated:no
+mca:btl:smcuda:param:btl_smcuda_atomic_flags:type:unsigned_int
+mca:btl:smcuda:param:btl_smcuda_atomic_flags:disabled:false
+mca:btl:smcuda:param:btl_smcuda_rndv_eager_limit:value:4096
+mca:btl:smcuda:param:btl_smcuda_rndv_eager_limit:source:default
+mca:btl:smcuda:param:btl_smcuda_rndv_eager_limit:status:read-only
+mca:btl:smcuda:param:btl_smcuda_rndv_eager_limit:level:4
+mca:btl:smcuda:param:btl_smcuda_rndv_eager_limit:help:Size (in bytes, including header) of "phase 1" fragment sent for all large messages (must be >= 0 and <= eager_limit)
+mca:btl:smcuda:param:btl_smcuda_rndv_eager_limit:deprecated:no
+mca:btl:smcuda:param:btl_smcuda_rndv_eager_limit:type:size_t
+mca:btl:smcuda:param:btl_smcuda_rndv_eager_limit:disabled:false
+mca:btl:smcuda:param:btl_smcuda_eager_limit:value:4096
+mca:btl:smcuda:param:btl_smcuda_eager_limit:source:default
+mca:btl:smcuda:param:btl_smcuda_eager_limit:status:read-only
+mca:btl:smcuda:param:btl_smcuda_eager_limit:level:4
+mca:btl:smcuda:param:btl_smcuda_eager_limit:help:Maximum size (in bytes, including header) of "short" messages (must be >= 1).
+mca:btl:smcuda:param:btl_smcuda_eager_limit:deprecated:no
+mca:btl:smcuda:param:btl_smcuda_eager_limit:type:size_t
+mca:btl:smcuda:param:btl_smcuda_eager_limit:disabled:false
+mca:btl:smcuda:param:btl_smcuda_accelerator_eager_limit:value:18446744073709551615
+mca:btl:smcuda:param:btl_smcuda_accelerator_eager_limit:source:default
+mca:btl:smcuda:param:btl_smcuda_accelerator_eager_limit:status:read-only
+mca:btl:smcuda:param:btl_smcuda_accelerator_eager_limit:level:5
+mca:btl:smcuda:param:btl_smcuda_accelerator_eager_limit:help:Maximum size (in bytes, including header) of "GPU short" messages (must be >= 1).
+mca:btl:smcuda:param:btl_smcuda_accelerator_eager_limit:deprecated:no
+mca:btl:smcuda:param:btl_smcuda_accelerator_eager_limit:type:size_t
+mca:btl:smcuda:param:btl_smcuda_accelerator_eager_limit:disabled:false
+mca:btl:smcuda:param:btl_smcuda_accelerator_rdma_limit:value:18446744073709551615
+mca:btl:smcuda:param:btl_smcuda_accelerator_rdma_limit:source:default
+mca:btl:smcuda:param:btl_smcuda_accelerator_rdma_limit:status:read-only
+mca:btl:smcuda:param:btl_smcuda_accelerator_rdma_limit:level:5
+mca:btl:smcuda:param:btl_smcuda_accelerator_rdma_limit:help:Size (in bytes, including header) of GPU buffer when switch to rndv protocol and pipeline.
+mca:btl:smcuda:param:btl_smcuda_accelerator_rdma_limit:deprecated:no
+mca:btl:smcuda:param:btl_smcuda_accelerator_rdma_limit:type:size_t
+mca:btl:smcuda:param:btl_smcuda_accelerator_rdma_limit:disabled:false
+mca:btl:smcuda:param:btl_smcuda_accelerator_max_send_size:value:131072
+mca:btl:smcuda:param:btl_smcuda_accelerator_max_send_size:source:default
+mca:btl:smcuda:param:btl_smcuda_accelerator_max_send_size:status:read-only
+mca:btl:smcuda:param:btl_smcuda_accelerator_max_send_size:level:4
+mca:btl:smcuda:param:btl_smcuda_accelerator_max_send_size:help:Maximum size (in bytes) of a single GPU "phase 2" fragment of a long message when using the pipeline protocol (must be >= 1) (only valid on smcuda btl)
+mca:btl:smcuda:param:btl_smcuda_accelerator_max_send_size:deprecated:no
+mca:btl:smcuda:param:btl_smcuda_accelerator_max_send_size:type:size_t
+mca:btl:smcuda:param:btl_smcuda_accelerator_max_send_size:disabled:false
+mca:btl:smcuda:param:btl_smcuda_max_send_size:value:32768
+mca:btl:smcuda:param:btl_smcuda_max_send_size:source:default
+mca:btl:smcuda:param:btl_smcuda_max_send_size:status:read-only
+mca:btl:smcuda:param:btl_smcuda_max_send_size:level:4
+mca:btl:smcuda:param:btl_smcuda_max_send_size:help:Maximum size (in bytes) of a single "phase 2" fragment of a long message when using the pipeline protocol (must be >= 1)
+mca:btl:smcuda:param:btl_smcuda_max_send_size:deprecated:no
+mca:btl:smcuda:param:btl_smcuda_max_send_size:type:size_t
+mca:btl:smcuda:param:btl_smcuda_max_send_size:disabled:false
+mca:mpi:base:param:mpi_cuda_support:value:false
+mca:mpi:base:param:mpi_cuda_support:source:file (/root/env/etc/openmpi-mca-params.conf:62)
+mca:mpi:base:param:mpi_cuda_support:status:read-only
+mca:mpi:base:param:mpi_cuda_support:level:3
+mca:mpi:base:param:mpi_cuda_support:help:Whether CUDA GPU buffer support is enabled or not
+mca:mpi:base:param:mpi_cuda_support:enumerator:value:0:false
+mca:mpi:base:param:mpi_cuda_support:enumerator:value:1:true
+mca:mpi:base:param:mpi_cuda_support:deprecated:yes
+mca:mpi:base:param:mpi_cuda_support:type:bool
+mca:mpi:base:param:mpi_cuda_support:synonym_of:name:opal_cuda_support
+mca:mpi:base:param:mpi_cuda_support:disabled:false
+mca:mpi:base:param:mpi_built_with_cuda_support:value:true
+mca:mpi:base:param:mpi_built_with_cuda_support:source:default
+mca:mpi:base:param:mpi_built_with_cuda_support:status:read-only
+mca:mpi:base:param:mpi_built_with_cuda_support:level:4
+mca:mpi:base:param:mpi_built_with_cuda_support:help:Whether CUDA GPU buffer support is built into library or not
+mca:mpi:base:param:mpi_built_with_cuda_support:enumerator:value:0:false
+mca:mpi:base:param:mpi_built_with_cuda_support:enumerator:value:1:true
+mca:mpi:base:param:mpi_built_with_cuda_support:deprecated:no
+mca:mpi:base:param:mpi_built_with_cuda_support:type:bool
+mca:mpi:base:param:mpi_built_with_cuda_support:synonym_of:name:opal_built_with_cuda_support
+mca:mpi:base:param:mpi_built_with_cuda_support:disabled:false
+mca:coll:cuda:param:coll_cuda_priority:value:78
+mca:coll:cuda:param:coll_cuda_priority:source:default
+mca:coll:cuda:param:coll_cuda_priority:status:read-only
+mca:coll:cuda:param:coll_cuda_priority:level:6
+mca:coll:cuda:param:coll_cuda_priority:help:Priority of the cuda coll component; only relevant if barrier_before or barrier_after is > 0
+mca:coll:cuda:param:coll_cuda_priority:deprecated:no
+mca:coll:cuda:param:coll_cuda_priority:type:int
+mca:coll:cuda:param:coll_cuda_priority:disabled:false
+mca:coll:cuda:param:coll_cuda_disable_cuda_coll:value:0
+mca:coll:cuda:param:coll_cuda_disable_cuda_coll:source:default
+mca:coll:cuda:param:coll_cuda_disable_cuda_coll:status:read-only
+mca:coll:cuda:param:coll_cuda_disable_cuda_coll:level:2
+mca:coll:cuda:param:coll_cuda_disable_cuda_coll:help:Automatically handle the CUDA buffers for the MPI collective.
+mca:coll:cuda:param:coll_cuda_disable_cuda_coll:deprecated:no
+mca:coll:cuda:param:coll_cuda_disable_cuda_coll:type:int
+mca:coll:cuda:param:coll_cuda_disable_cuda_coll:disabled:false
+mca:io:romio341:param:io_romio341_user_configure_params:value:ac_cv_lib_cudart_cudaStreamSynchronize=no
+mca:io:romio341:param:io_romio341_complete_configure_params:value:ac_cv_lib_cudart_cudaStreamSynchronize=no  FROM_OMPI=yes CC='x86_64-conda-linux-gnu-cc' CFLAGS='-DNDEBUG -march=nocona -mtune=haswell -ftree-vectorize -fPIC -fstack-protector-strong -fno-plt -O2 -ffunction-sections -pipe -fno-merge-constants -isystem /root/env/include -fdebug-prefix-map=/home/conda/feedstock_root/build_artifacts/bld/rattler-build_openmpi_hee33aa4_1795189246/work=/usr/local/src/conda/openmpi-5.0.11 -fdebug-prefix-map=/root/env=/usr/local/src/conda-prefix  -I/root/env/targets/x86_64-linux/include -I/home/conda/feedstock_root/build_artifacts/bld/rattler-build_openmpi_hee33aa4_1795189246/build_env/targets/x86_64-linux/include -finline-functions -D__EXTENSIONS__' CPPFLAGS='-DNDEBUG -D_FORTIFY_SOURCE=2 -O2 -isystem /root/env/include  -I/root/env/targets/x86_64-linux/include -I/home/conda/feedstock_root/build_artifacts/bld/rattler-build_openmpi_hee33aa4_1795189246/build_env/targets/x86_64-linux/include' FFLAGS='' LDFLAGS='-Wl,-O2 -Wl,--sort-common -Wl,--as-needed -Wl,-z,relro -Wl,-z,now -Wl,--disable-new-dtags -Wl,--gc-sections -Wl,--allow-shlib-undefined -Wl,-rpath,/root/env/lib -Wl,-rpath-link,/root/env/lib -L/root/env/lib  -L/root/env/targets/x86_64-linux/lib -L/root/env/targets/x86_64-linux/lib/stubs -L/home/conda/feedstock_root/build_artifacts/bld/rattler-build_openmpi_hee33aa4_1795189246/build_env/targets/x86_64-linux/lib -L/home/conda/feedstock_root/build_artifacts/bld/rattler-build_openmpi_hee33aa4_1795189246/build_env/targets/x86_64-linux/lib/stubs' --enable-shared --disable-static ac_cv_lib_cudart_cudaStreamSynchronize=no  --prefix=/root/env --disable-aio --disable-weak-symbols --enable-strict --disable-f77 --disable-f90 ac_cv_lib_cuda_cuMemGetAddressRange=no ac_cv_lib_cudart_cudaStreamSynchronize=no
+mca:osc:ucx:param:osc_ucx_tls:value:rc_verbs,ud_verbs,rc_mlx5,dc_mlx5,ud_mlx5,cuda_ipc,rocm_ipc
+mca:pml:ucx:param:pml_ucx_tls:value:rc_verbs,ud_verbs,rc_mlx5,dc_mlx5,ud_mlx5,cuda_ipc,rocm_ipc
