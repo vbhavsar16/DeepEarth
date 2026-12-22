@@ -6,68 +6,48 @@ a-d  time to accuracy on 1 core, one panel per problem (lower right is better)
 e-f  strong scaling at 592k unknowns (deepearth n=256, ASPECT r=8) and CitcomCU L7
 g    DeepEarth's speed-up over ASPECT at equal accuracy, per problem
 
-Colour = code (fixed order: DeepEarth blue, ASPECT orange, CitcomCU aqua; validated
+Colour = code (fixed order: DeepEarth blue, ASPECT orange, CitcomCU green; validated
 for colour-vision deficiency), line style/marker = variant, so identity never
 rests on colour alone.  Text is in text inks, never in series colours."""
-import json, re, sys
 import builtins
-import matplotlib
-matplotlib.use('Agg')
-import matplotlib.pyplot as plt
-from matplotlib.ticker import LogLocator, NullFormatter
+import json
+import re
+import sys
+
 import numpy as np
+from matplotlib.ticker import FixedLocator, LogLocator, NullLocator
+
+import figstyle as fs
+from figstyle import plt
 
 R, OUTS = sys.argv[1], sys.argv[2:]
 builtins.DEEPEARTH_RESULTS = R
 import make_tables as mt          # parsers, Pareto front, time_to
 
-INK, INK2, GRID, AXIS = '#191919', '#5c5c5c', '#ececec', '#8a8a8a'
-DEEPEARTH, ASP, CIT = '#257de0', '#f47230', '#00b894'
-MM = 1 / 25.4
-plt.rcParams.update({
-    'font.family': 'sans-serif', 'font.sans-serif': ['Arial', 'Helvetica', 'Liberation Sans', 'DejaVu Sans'],
-    'font.size': 6.5, 'axes.labelsize': 6.5, 'axes.titlesize': 6.5, 'xtick.labelsize': 6,
-    'ytick.labelsize': 6, 'legend.fontsize': 6, 'axes.linewidth': 0.5, 'axes.edgecolor': AXIS,
-    'xtick.major.width': 0.5, 'ytick.major.width': 0.5, 'xtick.minor.width': 0.35,
-    'ytick.minor.width': 0.35, 'xtick.major.size': 2.5, 'ytick.major.size': 2.5,
-    'xtick.minor.size': 1.5, 'ytick.minor.size': 1.5, 'xtick.color': INK2, 'ytick.color': INK2,
-    'axes.labelcolor': INK, 'text.color': INK, 'pdf.fonttype': 42, 'ps.fonttype': 42,
-    'svg.fonttype': 'none', 'lines.solid_capstyle': 'round'})
+MM = fs.MM
+fs.apply()
 
 # variant -> (label, colour, linestyle, marker, filled)
 SERIES = {
-    'deepearth P2': ('DeepEarth P2–P1', DEEPEARTH, '-', 'o', True),
-    'deepearth Q2': ('DeepEarth Q2–Q1', DEEPEARTH, (0, (3, 1.5)), 's', False),
-    'ASPECT': ('ASPECT 3.0', ASP, '-', '^', True),
-    'CitcomCU': ('CitcomCU (3D, y-invariant)', CIT, '-', 'D', True),
+    'deepearth P2': ('DeepEarth P2–P1', fs.BLUE, '-', 'o', True),
+    'deepearth Q2': ('DeepEarth Q2–Q1', fs.BLUE, (0, (3, 1.5)), 's', False),
+    'ASPECT': ('ASPECT 3.0', fs.ORANGE, '-', '^', True),
+    'CitcomCU': ('CitcomCU (3D, y-invariant)', fs.GREEN, '-', 'D', True),
 }
 
 
-def style(ax):
-    ax.grid(True, which='major', color=GRID, lw=0.4)
-    ax.set_axisbelow(True)
-    for s in ('top', 'right'):
-        ax.spines[s].set_visible(False)
-
-
-def line(ax, x, y, key, **kw):
-    lab, col, ls, mk, filled = SERIES[key]
-    ax.plot(x, y, color=col, ls=ls, lw=1.1, marker=mk, ms=3.4, mew=0.7,
-            mfc=col if filled else 'white', mec='white' if filled else col, label=lab, **kw)
-
-
-def panel_letter(ax, s):
-    ax.annotate(s, xy=(0, 1), xycoords='axes fraction', xytext=(-26, 7), textcoords='offset points',
-                fontsize=8, fontweight='bold', va='bottom', ha='left')
+def line(ax, x, y, key):
+    label, color, ls, marker, filled = SERIES[key]
+    fs.line(ax, x, y, color, marker, label, ls=ls, filled=filled)
 
 
 rows = mt.rows
-fig = plt.figure(figsize=(183 * MM, 118 * MM))
-gs = fig.add_gridspec(2, 4, height_ratios=[1, 1], hspace=0.55, wspace=0.42,
-                      left=0.065, right=0.985, top=0.9, bottom=0.11)
+fig = plt.figure(figsize=(183 * MM, 128 * MM))
+gs = fig.add_gridspec(2, 4, height_ratios=[1, 1], hspace=0.5, wspace=0.42,
+                      left=0.075, right=0.985, top=0.885, bottom=0.085)
 top = [fig.add_subplot(gs[0, i]) for i in range(4)]
-TITLE = {'iso': 'Isoviscous', 'tdep': 'T-dependent ($10^4$)', 'sdepv': 'Power law ($n=3$)',
-         'solcx': 'SolCx ($10^6$ jump)'}
+TITLE = {'iso': 'Isoviscous', 'tdep': r'T-dependent ($\mathbf{10^4}$)',
+         'sdepv': r'Power law ($n$ = 3)', 'solcx': r'SolCx ($\mathbf{10^6}$ jump)'}
 
 
 def variant_pts(case, key, every_nltol=False):
@@ -94,17 +74,13 @@ for ax, case, letter in zip(top, ['iso', 'tdep', 'sdepv', 'solcx'], 'abcd'):
         if pts:
             line(ax, [r['err'] for r in pts], [r['t'] for r in pts], key)
     ax.set_xscale('log'); ax.set_yscale('log'); ax.invert_xaxis()
-    ax.set_title(TITLE[case], loc='left', fontsize=6.5, fontweight='bold', pad=4)
     ax.set_xlabel('Relative $L_2$ velocity error')
-    ax.xaxis.set_major_locator(LogLocator(base=10, numticks=8))
+    ax.xaxis.set_major_locator(FixedLocator(10.0 ** np.arange(-2, -10, -1 if case == 'sdepv' else -2)))
     ax.yaxis.set_major_locator(LogLocator(base=10, numticks=8))
-    style(ax)
-    panel_letter(ax, letter)
+    ax.xaxis.set_minor_locator(NullLocator())
+    ax.yaxis.set_minor_locator(NullLocator())
+    fs.panel(ax, letter, TITLE[case])
 top[0].set_ylabel('Stokes solve time, 1 core (s)')
-h, l = top[0].get_legend_handles_labels()
-fig.legend(h, l, loc='upper center', ncol=4, frameon=False, bbox_to_anchor=(0.52, 1.0),
-           handlelength=2.6, columnspacing=1.8)
-
 # ---- strong scaling (e, f)
 par = [json.loads(x) for x in open(f'{R}/deepearth_parallel.jsonl')]
 
@@ -144,27 +120,24 @@ for ax, case, letter in ((fig.add_subplot(gs[1, 0]), 'iso', 'e'), (fig.add_subpl
     if c:
         line(ax, c, [d[k] for k in c], 'CitcomCU')
     base = min(r['t_solve'] for r in par if r['case'] == case and r['n'] == 256 and r['np'] == 1)
-    ax.plot(cores, base / cores, color=AXIS, lw=0.6, ls=(0, (1, 1.5)), zorder=0)
-    ax.text(2.9, base / 2.9 * 0.84, 'ideal', color=INK2, fontsize=5.5, ha='right', va='top')
+    ax.plot(cores, base / cores, label='Ideal scaling', **fs.IDEAL)
     ax.set_xscale('log', base=2); ax.set_yscale('log')
-    ax.set_xticks(cores); ax.set_xticklabels(['1', '2', '4'])
-    ax.yaxis.set_major_locator(matplotlib.ticker.FixedLocator([2, 5, 10, 20, 50, 100, 200]))
-    ax.yaxis.set_major_formatter(matplotlib.ticker.FuncFormatter(lambda v, _: f'{v:g}'))
-    ax.yaxis.set_minor_formatter(NullFormatter())
-    ax.xaxis.set_minor_formatter(NullFormatter())
+    fs.plain_ticks(ax.xaxis, cores)
+    fs.plain_ticks(ax.yaxis, [2, 5, 10, 20, 50, 100, 200])
+    ax.set_ylim(*{'iso': (1.3, 110), 'solcx': (1.5, 280)}[case])
     ax.set_xlabel('Cores')
-    ax.set_title(f"{TITLE[case].split(' (')[0]}, 592k unknowns", loc='left', fontsize=6.5, fontweight='bold', pad=4)
-    style(ax)
-    panel_letter(ax, letter)
+    fs.panel(ax, letter, {'iso': 'Isoviscous scaling', 'solcx': 'SolCx scaling'}[case])
     if letter == 'e':
         ax.set_ylabel('Stokes solve time (s)')
 
 # ---- speed-up over ASPECT at equal accuracy (g)
 ax = fig.add_subplot(gs[1, 2:])
 targets = np.logspace(-2, -8, 25)
-MK = {'iso': 'o', 'tdep': 's', 'sdepv': 'D', 'solcx': '^'}
-NAME = {'iso': 'isoviscous', 'tdep': 'T-dependent', 'sdepv': 'power law', 'solcx': 'SolCx'}
-GREYS = {'iso': DEEPEARTH, 'tdep': '#1b64be', 'sdepv': '#0e3d7e', 'solcx': '#519ced'}   # one-hue ramp
+# colour, marker, line style, filled: problems are not codes, so only blue is reused
+LOOK = {'iso': ('Isoviscous', fs.BLUE, 'o', '-', True),
+        'tdep': ('T-dependent', '#b07800', 's', (0, (3, 1.5)), False),
+        'sdepv': ('Power law', fs.NAVY, 'D', '-', True),
+        'solcx': ('SolCx', '#b8336a', '^', '-', True)}
 for case in ('iso', 'tdep', 'sdepv', 'solcx'):
     best = []
     # ASPECT at whichever nonlinear tolerance is fastest for each target
@@ -176,25 +149,20 @@ for case in ('iso', 'tdep', 'sdepv', 'solcx'):
     best = np.array(best)
     ok = ~np.isnan(best)
     if ok.any():
-        ax.plot(targets[ok], best[ok], color=GREYS[case], lw=1.1, marker=MK[case], ms=3, mew=0.6,
-                mec='white', label=NAME[case])
-        i = np.nonzero(ok)[0][-1]
-        # label at the end of each line, moved clear of the other lines
-        dx, dy, ha = {'solcx': (0.8, 1.12, 'left'), 'tdep': (1.25, 1.17, 'left'),
-                      'sdepv': (2.2, 1.45, 'left')}.get(case, (0.8, 1.0, 'left'))
-        ax.text(targets[i] * dx, best[i] * dy, NAME[case], fontsize=5.5, color=INK, va='center', ha=ha)
-ax.axhline(1, color=AXIS, lw=0.6, ls=(0, (3, 2)), zorder=0)
-ax.text(2e-9, 0.95, 'parity', fontsize=5.5, color=INK2, va='top', ha='right')
+        label, color, marker, ls, filled = LOOK[case]
+        fs.line(ax, targets[ok], best[ok], color, marker, label, ls=ls, filled=filled)
+ax.axhline(1, color=fs.INK2, lw=0.9, ls=(0, (5, 2)), zorder=1, label='Equal speed')
 ax.set_xscale('log'); ax.set_yscale('log'); ax.invert_xaxis()
-ax.set_xlim(1.2e-2, 1.5e-9)
+ax.set_xlim(1.4e-2, 1.1e-8)
+ax.set_ylim(0.7, 11)
 ax.set_xlabel('Target relative $L_2$ velocity error')
 ax.set_ylabel('Speed-up over ASPECT (1 core)')
-ax.set_title('Speed-up at equal accuracy (best DeepEarth element)', loc='left', fontsize=6.5,
-             fontweight='bold', pad=4)
-ax.yaxis.set_major_locator(matplotlib.ticker.FixedLocator([0.5, 1, 2, 3, 5, 8]))
-ax.yaxis.set_major_formatter(matplotlib.ticker.FuncFormatter(lambda v, _: f'{v:g}×'))
-ax.yaxis.set_minor_formatter(NullFormatter())
-style(ax)
-panel_letter(ax, 'g')
-for o in OUTS:
-    fig.savefig(o, dpi=600 if o.endswith('.png') else None)
+ax.xaxis.set_major_locator(LogLocator(base=10, numticks=8))
+ax.xaxis.set_minor_locator(NullLocator())
+fs.plain_ticks(ax.yaxis, [1, 2, 3, 5, 8], '×')
+fs.panel(ax, 'g', 'Speed-up at equal accuracy (best DeepEarth element)')
+ax.legend(loc='upper right', ncol=2, columnspacing=1.5)
+
+h, lab = fig.axes[4].get_legend_handles_labels()       # panel e has every code and the ideal line
+fig.legend(h, lab, loc='upper center', ncol=5, bbox_to_anchor=(0.52, 1.0), columnspacing=1.8)
+fs.save(fig, OUTS)

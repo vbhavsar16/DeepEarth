@@ -17,10 +17,11 @@ import json
 import os
 import sys
 
-import matplotlib
-matplotlib.use('Agg')
-import matplotlib.pyplot as plt
 import numpy as np
+
+sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'paper'))
+import figstyle as fs  # noqa: E402
+from figstyle import plt  # noqa: E402
 
 D = sys.argv[1] if len(sys.argv) > 1 else 'results/gpu/a100_node_2026-12-22'
 OUTS = sys.argv[2:] or ['docs/figures/scaling_a100.pdf', 'docs/figures/scaling_a100.png']
@@ -79,81 +80,80 @@ for r in out:
 # ''
 
 # ------------------------------------------------------------------ figure
-BLUE, ORANGE, GREEN, PURPLE, GREY = '#2a78d6', '#e0732b', '#1a9e77', '#8a5cc7', '#8c8c8c'
-plt.rcParams.update({'font.family': 'sans-serif', 'font.size': 8, 'axes.linewidth': 0.6,
-                     'xtick.major.width': 0.6, 'ytick.major.width': 0.6, 'legend.fontsize': 7,
-                     'pdf.fonttype': 42, 'ps.fonttype': 42})
-fig, ax = plt.subplots(2, 2, figsize=(7.2, 4.6), dpi=300)
+# blue circles = first solve, navy squares = second solve, in every 2D panel
+fs.apply()
+fig, ax = plt.subplots(2, 2, figsize=(183 * fs.MM, 132 * fs.MM))
+fig.subplots_adjust(left=0.07, right=0.985, top=0.95, bottom=0.08, hspace=0.42, wspace=0.2)
 ax = ax.ravel()
+FIRST, SECOND = (fs.BLUE, 'o'), (fs.NAVY, 's')
 
 
-def style(a, title, xlabel, xt):
+def axes(a, letter, title, xlabel, xt, yt):
     a.set_xscale('log', base=2)
-    a.set_xticks(xt)
-    a.set_xticklabels([str(x) for x in xt])
-    a.minorticks_off()
-    a.set_title(title, fontsize=8, loc='left')
+    fs.plain_ticks(a.xaxis, xt)
+    if a.get_yscale() == 'log':
+        fs.plain_ticks(a.yaxis, yt)
     a.set_xlabel(xlabel)
-    a.grid(True, which='major', color='#e6e6e6', lw=0.5)
-    for s in ('top', 'right'):
-        a.spines[s].set_visible(False)
-
-
-def line(a, x, y, c, m, label, ls='-'):
-    a.plot(x, y, color=c, marker=m, ls=ls, lw=1.4, ms=4, mec='white', mew=0.7, label=label)
+    a.set_ylabel('Time (s)')
+    fs.panel(a, letter, title)
 
 
 # (a) 2D CPU strong
 p = np.array([r['np'] for r in strong2d])
-t1 = np.array([r['t_solve'] for r in strong2d]); t2 = np.array([r['t_resolve'] for r in strong2d])
-line(ax[0], p, t1, BLUE, 'o', 'first solve')
-line(ax[0], p, t2, ORANGE, 's', 'second solve')
-ax[0].plot(p, t2[0] / p, color=GREY, ls='--', lw=0.8, label='ideal')
+t1 = np.array([r['t_solve'] for r in strong2d])
+t2 = np.array([r['t_resolve'] for r in strong2d])
+fs.line(ax[0], p, t1, *FIRST, 'First solve')
+fs.line(ax[0], p, t2, *SECOND, 'Second solve (setup reused)')
+ax[0].plot(p, t2[0] / p, label='Ideal scaling', **fs.IDEAL)
 ax[0].set_yscale('log')
-ax[0].set_ylabel('time (s)')
-style(ax[0], 'a  2D CPU strong, 9.4M', 'CPU cores', list(p))
-ax[0].legend(frameon=False, loc='lower left')
+ax[0].set_ylim(0.5, 100)
+axes(ax[0], 'a', '2D strong scaling on CPU, 9.4M unknowns', 'CPU cores', list(p), [0.5, 1, 2, 5, 10, 20, 50, 100])
+ax[0].legend(loc='lower left')
 
-# (b) 2D CPU weak: time
+# (b) 2D CPU weak
 p = np.array([r['np'] for r in weak2d])
-line(ax[1], p, [r['t_solve'] for r in weak2d], BLUE, 'o', 'first solve')
-line(ax[1], p, [r['t_resolve'] for r in weak2d], ORANGE, 's', 'second solve')
-ax[1].set_ylim(0, None)
-ax[1].set_ylabel('time (s)')
-style(ax[1], 'b  2D CPU weak, 592k/core', 'CPU cores', list(p))
+t2 = [r['t_resolve'] for r in weak2d]
+fs.line(ax[1], p, [r['t_solve'] for r in weak2d], *FIRST, 'First solve')
+fs.line(ax[1], p, t2, *SECOND, 'Second solve (setup reused)')
+ax[1].plot(p, [t2[0]] * len(p), label='Ideal scaling', **fs.IDEAL)
+ax[1].set_ylim(0, 18)
+axes(ax[1], 'b', '2D weak scaling on CPU, 592k unknowns per core', 'CPU cores', list(p), None)
+ax[1].legend(loc='upper left')
 
-# (c) 2D GPU strong (8 x 40 GB node), 64 cores for reference
-for n, c, m in ((1024, BLUE, 'o'), (2048, PURPLE, '^')):
+# (c) 2D GPU strong (8 x 40 GB node), second solve on 64 cores for reference
+for n, ls, filled in ((1024, '-', True), (2048, (0, (3, 1.5)), False)):
     g = sorted([r for r in gpu8 if r['n'] == n], key=lambda r: r['np'])
     x = [r['np'] for r in g]
-    mu = g[0]['ndof'] / 1e6
-    line(ax[2], x, [r['t_solve'] for r in g], c, m, f'{mu:.1f}M, first')
-    line(ax[2], x, [r['t_resolve'] for r in g], c, m, f'{mu:.1f}M, second', ls=':')
+    fs.line(ax[2], x, [r['t_solve'] for r in g], *FIRST, None, ls=ls, filled=filled)
+    fs.line(ax[2], x, [r['t_resolve'] for r in g], *SECOND, None, ls=ls, filled=filled)
     cpu = [r for r in cpu2d if r['n'] == n and r['np'] == 64]
     if cpu:
-        ax[2].axhline(cpu[0]['t_resolve'], color=c, lw=0.7, ls='--', alpha=0.7)
-ax[2].text(8.4, 2.75, '64 cores,\nsecond', fontsize=5.5, color='#555555', va='center', ha='left')
+        ax[2].axhline(cpu[0]['t_resolve'], color=fs.ORANGE, lw=1.1, ls=ls, zorder=1)
 ax[2].set_yscale('log')
-ax[2].set_ylim(0.7, 300)
-ax[2].set_ylabel('time (s)')
-style(ax[2], 'c  2D GPU strong, A100 40 GB', 'GPUs', [1, 2, 4, 8])
-ax[2].set_xlim(0.85, 16)
-ax[2].set_xticks([1, 2, 4, 8])
-ax[2].legend(frameon=False, fontsize=6.5, loc='upper right', ncol=2, columnspacing=0.8, handlelength=1.8)
+ax[2].set_ylim(0.7, 600)
+ax[2].set_xlim(0.92, 8.7)
+axes(ax[2], 'c', '2D strong scaling on A100 40 GB GPUs', 'GPUs', [1, 2, 4, 8], [1, 2, 5, 10, 20, 50, 100])
+# colour and marker give the solve, line style and fill the problem size
+for (c, m), label in ((FIRST, 'First solve'), (SECOND, 'Second solve (setup reused)')):
+    fs.line(ax[2], [], [], c, m, label)
+ax[2].plot([], [], color=fs.ORANGE, lw=1.1, label='Second solve, 64 CPU cores')
+fs.line(ax[2], [], [], fs.INK2, 'o', '9.4M unknowns')
+fs.line(ax[2], [], [], fs.INK2, 'o', '37.8M unknowns', ls=(0, (3, 1.5)), filled=False)
+ax[2].legend(loc='upper left', ncol=2, columnspacing=1.5)
 
-# (d) 3D CPU: strong (48^3) and weak (24^3 per core), 1000x jump, setup reused
+# (d) 3D CPU: strong (48^3) and weak (24^3 per core), 1000x jump, setup included
 p = np.array([r['np'] for r in s3])
-line(ax[3], p, [r['t_solve'] for r in s3], GREEN, 'D', 'strong, 2.9M')  # setup included
-ax[3].plot(p, s3[0]['t_solve'] * p[0] / p, color=GREY, ls='--', lw=0.8)
+ts = [r['t_solve'] for r in s3]
 q = [r['np'] for r in w3[1000.0]]
-line(ax[3], q, [r['t_solve'] for r in w3[1000.0]], ORANGE, 's', 'weak, 369k/core')
+tw = [r['t_solve'] for r in w3[1000.0]]
+fs.line(ax[3], q, tw, fs.PURPLE, '^', 'Weak, 369k unknowns per core')
+fs.line(ax[3], p, ts, fs.GREEN, 'D', 'Strong, 2.9M unknowns')
+ax[3].plot(p, ts[0] * p[0] / p, label='Ideal scaling', **fs.IDEAL)
+ax[3].plot(q, [tw[0]] * len(q), **fs.IDEAL)
 ax[3].set_yscale('log')
-ax[3].set_ylabel('time (s)')
+ax[3].set_ylim(2, 100)
+axes(ax[3], 'd', r'3D scaling on CPU, viscosity jump of $\mathbf{10^3}$', 'CPU cores', [1, 2, 4, 8, 16, 32, 64],
+     [2, 5, 10, 20, 50, 100])
+ax[3].legend(loc='lower left')
 
-style(ax[3], r'd  3D CPU, $10^3$ jump', 'CPU cores', [1, 4, 16, 64])
-ax[3].legend(frameon=False, loc='lower left')
-
-fig.tight_layout(w_pad=1.0, h_pad=1.0)
-for o in OUTS:
-    fig.savefig(o)
-    print('wrote', o)
+fs.save(fig, OUTS)
