@@ -1,0 +1,95 @@
+{
+ "diagnostics": {
+  "cells": [
+   30,
+   12,
+   30
+  ],
+  "picard_iterations": 12,
+  "last_change": 3.398745370697398e-07,
+  "converged": true,
+  "wall_time_s": 653.3824233089999,
+  "unknowns_stokes": 291568,
+  "unknowns_heat": 93025,
+  "multigrid_levels": 2,
+  "processes": 1,
+  "process_grid": [
+   1,
+   1,
+   1
+  ],
+  "stokes_iterations_max": 22,
+  "Nu": 4.881226805168431,
+  "Vrms": 42.84057547458691,
+  "w(0,0,0.5)": 68.67076664975477,
+  "T(0,0,0.5)": 0.7772133023324557,
+  "w(0,b,0.5)": 68.67076665469413,
+  "T(0,b,0.5)": 0.7772133023592914,
+  "w(a,b,0.5)": -68.6707666638414,
+  "T(a,b,0.5)": 0.2227866981273507,
+  "Q(0,0)": 8.1910193606117,
+  "Q(a,0)": 0.5914789870216982,
+  "Q(0,b)": 8.191019358009916,
+  "Q(a,b)": 0.5914789867325309,
+  "reference": {
+   "Nu": {
+    "value": 4.881226805168431,
+    "published": 4.884409,
+    "uncertainty": 0.0,
+    "relative_difference": 0.0006515004848219001
+   },
+   "Vrms": {
+    "value": 42.84057547458691,
+    "published": 42.864947,
+    "uncertainty": 0.0,
+    "relative_difference": 0.000568565392442632
+   }
+  }
+ },
+ "provenance": {
+  "deepearth_version": "1.0.0",
+  "deepearth_git_commit": "c9f22a0cac0202296d8d852590b09622b5f0f889",
+  "petsc_version": "3.19.6",
+  "python_version": "3.12.3",
+  "numpy_version": "1.26.4",
+  "processes": 1,
+  "created_utc": "2026-12-19T11:38:43+00:00",
+  "command": "deepearth run deepearth/templates/blankenbach_3d.yaml -q -s name=blankenbach_3d_30 -s mesh.cells=30 -s mesh.cells_x=30 -s mesh.cells_y=12 -s output.directory=/home/user/subduction-all-around/results/gauzz -s output.format=none",
+  "input": {
+   "model": "convection3d",
+   "name": "blankenbach_3d_30",
+   "mesh": {
+    "cells": 30,
+    "cells_x": 30,
+    "cells_y": 12,
+    "partitioning": "auto"
+   },
+   "convection3d": {
+    "rayleigh_number": 10000.0,
+    "length_x": 1.0,
+    "length_y": 0.4,
+    "viscosity_contrast": 1.0,
+    "top_bottom": "free_slip",
+    "perturbation": "x",
+    "perturbation_amplitude": 0.02,
+    "reference": "blankenbach_1a",
+    "tolerance": 1e-06,
+    "max_iterations": 200,
+    "anderson_depth": 5,
+    "relaxation": 0.6
+   },
+   "solver": {
+    "stokes": "auto",
+    "krylov": "fgmres",
+    "velocity_preconditioner": "auto",
+    "schur_preconditioner": "auto",
+    "linear_rtol": "auto",
+    "petsc_options": {}
+   },
+   "output": {
+    "directory": "/home/user/subduction-all-around/results/gauzz",
+    "format": "none"
+   }
+  }
+ }
+}

@@ -5,6 +5,8 @@ mpirun -np 4 deepearth run case2.yaml
 ```
 
 Every model (kinematic slab, box, SolCx) runs on any number of MPI processes.
+3D boxes (model `convection3d`) are split into blocks of cells instead of
+going through DMPlex; see [3D models](three_d.md#mpi).
 The answer is the serial answer to round-off: the tests check this for each
 solver and model (`tests/test_distributed.py`).
 

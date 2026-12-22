@@ -86,17 +86,22 @@ GMG_DEFAULTS = {'pc_mg_galerkin': 'both', 'pc_mg_type': 'multiplicative', 'pc_mg
 class VelocityGMG:
     """PCPYTHON context: PCMG on the velocity block."""
 
-    def __init__(self, hierarchy, comm, prefix='stokes_gmg_', options=None, device='cpu'):
+    def __init__(self, hierarchy, comm, prefix='stokes_gmg_', options=None, device='cpu', prolongations=None):
+        """``prolongations``: prebuilt PETSc interpolation matrices between
+        consecutive levels (e.g. Kronecker products on 3D boxes); default:
+        built from the level meshes."""
         self.hierarchy, self.comm, self.prefix, self.device = hierarchy, comm, prefix, device
         self.options = dict(GMG_DEFAULTS, **(options or {}))
         self.Ps = None
+        self._given = prolongations
         self.mg = None
 
     def setUp(self, pc):
         A, P = pc.getOperators()
         if self.mg is None:
             from .parallel import to_device
-            self.Ps = [to_device(P, self.device) for P in prolongations(self.hierarchy, self.comm)]
+            Ps = self._given if self._given is not None else prolongations(self.hierarchy, self.comm)
+            self.Ps = [to_device(P, self.device) for P in Ps]
             mg = PETSc.PC().create(comm=self.comm)
             mg.setOptionsPrefix(self.prefix)
             opts = PETSc.Options()

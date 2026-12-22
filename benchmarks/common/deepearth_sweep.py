@@ -7,7 +7,8 @@ usage: [mpirun -np P] python deepearth_sweep.py <iso|tdep|sdepv|solcx> 8,16,32,6
          velocity_pc=hypre|gmg|gamg|..., schur_pc=hypre|jacobi|lu|..., krylov=fgmres|gcr
   sdepv (serial coupled SNES): method=newton|picard-newton|picard rtol=1e-8
          linear=auto|block-direct|direct|block-iterative|iterative
-  any:   repeat=3 (best of N timings), skip=done.jsonl (leave out runs already in that file)
+  any:   repeat=3 (best of N timings), skip=done.jsonl (leave out runs already in that file),
+         out=file.jsonl (also append each result line to that file)
 Needs DEEPEARTH_REF for tdep/sdepv (reference made with `ref` as first n list entry
 prefix, e.g. `python deepearth_sweep.py tdep ref256`), DEEPEARTH_SOLCX_LIB for solcx.
 Prints one JSON object per run."""
@@ -132,3 +133,6 @@ for n in todo:
                    picard=best['stats']['picard_its'], newton=best['stats']['newton_its'])
     if PETSc.COMM_WORLD.getRank() == 0:
         print(json.dumps(out), flush=True)
+        if 'out' in KW:
+            with open(KW['out'], 'a') as fh:
+                fh.write(json.dumps(out) + '\n')

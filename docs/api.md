@@ -8,7 +8,11 @@ from the highest level (whole models) to the lowest (finite elements).
 
 ```{eval-rst}
 .. automodule:: deepearth.models
-   :members: run, run_kinematic_slab, run_vk2008, run_box, run_solcx, run_solkz, run_convection
+   :members: run, run_kinematic_slab, run_vk2008, run_box, run_solcx, run_solkz, run_convection,
+             run_subduction_ic
+
+.. automodule:: deepearth.initial_condition
+   :members: fields_at, fields_on_grid, build, plate_cooling, half_space, analytic_slab, SlabSurface
 
 .. automodule:: deepearth.params
    :members: load, validate, apply_overrides
@@ -21,6 +25,8 @@ from the highest level (whole models) to the lowest (finite elements).
 .. automodule:: deepearth.heat
 .. automodule:: deepearth.coupled
 .. automodule:: deepearth.transient
+.. automodule:: deepearth.stokes3d
+.. automodule:: deepearth.convection3d
 .. automodule:: deepearth.rheology
 .. automodule:: deepearth.solvers
 .. automodule:: deepearth.gmg
@@ -32,6 +38,7 @@ from the highest level (whole models) to the lowest (finite elements).
 
 ```{eval-rst}
 .. automodule:: deepearth.meshing
+.. automodule:: deepearth.hex
 .. automodule:: deepearth.refine
 .. automodule:: deepearth.distributed
 .. automodule:: deepearth.parallel

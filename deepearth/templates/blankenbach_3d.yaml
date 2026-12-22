@@ -1,0 +1,21 @@
+# Blankenbach et al. (1989) case 1a in a 3D box: Ra = 1e4, constant viscosity, free slip on every side,
+# box 1 x 0.4 x 1 and initial T = 1 - z + 0.02 cos(pi x) sin(pi z), the 3D convection case of the GAUZZ
+# code paper (Lee et al. 2026). The steady state is rolls along y: Nu and Vrms are compared with the
+# 2D benchmark values.  Run:  deepearth run blankenbach_3d.yaml
+model: convection3d
+name: blankenbach_3d
+mesh:
+  cells: 20                 # across the depth (cell size 0.05 in every direction)
+  cells_x: 20
+  cells_y: 8
+convection3d:
+  rayleigh_number: 1.0e4
+  length_x: 1.0
+  length_y: 0.4
+  viscosity_contrast: 1.0
+  top_bottom: free_slip
+  perturbation: x
+  perturbation_amplitude: 0.02
+  reference: blankenbach_1a
+output:
+  directory: output

@@ -155,3 +155,57 @@ DeepEarth's iterations stay flat with core count (Q2: 15 isoviscous, 20-21 T-dep
    (Measured before the Dec 16 Schur preconditioner fix.) GMG is 1.8-2.2x faster than BoomerAMG everywhere and its iteration counts do not grow with refinement. On the wedge, though, both need about 90 outer iterations, and that does not drop even with an exact velocity solve (71) or an exact Schur preconditioner solve (74): the viscosity-weighted pressure mass matrix is a poor Schur approximation in the thin corner. So MUMPS stays the faster choice for the 2D wedge, and 'auto' keeps it there. A jump that cuts through cells (not on a mesh line) still slows GMG down (143 iterations vs 51 for BoomerAMG), so meshes should follow material boundaries, which the subduction meshes do.
 
 Still to try: a better Schur preconditioner for the wedge corner (e.g. augmented Lagrangian / grad-div, or BFBt), and the GPU runs.
+
+
+## GAUZZ on SolCx (same CPU)
+
+GAUZZ 1.0.0 (Lee et al. 2026; FEniCS 2019 + PETSc, P2-P1, Uzawa-CG pressure
+iteration with GMRES/BoomerAMG inner solves) was built for CPU from its own
+Dockerfile with the CUDA parts removed and run with its default settings on
+the same 4-core machine as DeepEarth (Dec 20 2026; one run at a time, each
+twice, faster time kept; GAUZZ "Total", DeepEarth wall time, DeepEarth with
+its default solver). `benchmarks/gauzz/run_gauzz_cpu.sh` builds the image and
+runs the GAUZZ cases. GAUZZ ships no analytic SolCx files, so its P2 velocity
+is saved and measured with the same relative L2 error as the other codes
+(`benchmarks/gauzz/gauzz_error.py`). Raw logs: `results/gauzz/solcx_cpu`;
+table: `benchmarks/gauzz/solcx_table.py`.
+
+| cores | mesh | GAUZZ error | GAUZZ time (s) | DeepEarth time at that error (s) | speed-up |
+|---|---|---|---|---|---|
+| 1 | 32^2 | 5.82e-04 | 0.17 |  |  |
+| 1 | 64^2 | 1.37e-04 | 0.84 | 0.0604 | 14x |
+| 1 | 128^2 | 3.36e-05 | 4.19 | 0.123 | 34x |
+| 1 | 256^2 | 8.37e-06 | 17.9 | 0.281 | 64x |
+| 1 | 512^2 | 2.09e-06 | 70.1 | 0.627 | 112x |
+| 4 | 128^2 | 3.36e-05 | 1.11 | 0.141 | 8x |
+| 4 | 256^2 | 8.37e-06 | 5.17 | 0.254 | 20x |
+| 4 | 512^2 | 2.09e-06 | 21.2 | 0.45 | 47x |
+
+| cores | mesh | DeepEarth error | DeepEarth time (s) |
+|---|---|---|---|
+| 1 | 16^2 | 4.36e-04 | 0.0336 |
+| 1 | 32^2 | 3.46e-05 | 0.121 |
+| 1 | 64^2 | 2.83e-06 | 0.533 |
+| 1 | 128^2 | 2.39e-07 | 1.99 |
+| 1 | 256^2 | 2.30e-08 | 9.51 |
+| 1 | 512^2 | 6.58e-09 | 34.6 |
+| 4 | 16^2 | 4.36e-04 | 0.0586 |
+| 4 | 32^2 | 3.46e-05 | 0.139 |
+| 4 | 64^2 | 2.83e-06 | 0.402 |
+| 4 | 128^2 | 2.39e-07 | 0.998 |
+| 4 | 256^2 | 2.34e-08 | 3.72 |
+| 4 | 512^2 | 6.82e-09 | 15.1 |
+
+GAUZZ's error falls at second order because its SolCx script represents the
+density and viscosity cell-wise (DG0); DeepEarth's falls at third order. At
+GAUZZ's accuracy DeepEarth is 14-112 times faster on one core and 8-47 times
+on four. On the same mesh (512^2, 2.4M unknowns) DeepEarth takes 35 s against
+70 s on one core and 15 s against 21 s on four, with a 300 times smaller
+error. GAUZZ's 1024^2 run did not fit in the machine's 15 GB on 4 ranks. The
+GPU comparison needs a GPU node (ACCESS).
+
+This comparison exposed a slow default: the box models (`box`, `solcx`,
+`solkz`) built no multigrid hierarchy unless `velocity_preconditioner: gmg`
+was given, so `auto` kept MUMPS up to 200k unknowns per process. They now
+pass their nested meshes to the solver, which takes GMG from 30k unknowns
+(4 processes, 592k unknowns: 14.1 s -> 3.7 s).

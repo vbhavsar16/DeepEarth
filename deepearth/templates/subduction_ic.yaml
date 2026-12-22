@@ -1,0 +1,45 @@
+# Initial state of a dynamic subduction model (2D Cartesian section, x by depth in km).
+# Run:  deepearth run subduction_ic.yaml   -> fields (XDMF/HDF5) and a check plot.
+#
+# The values below are an illustrative starting point, not a published setup.
+# The subducting plate lies left of the trench; the slab dips to the right.
+model: subduction_ic
+domain:
+  width: 5000.0             # km
+  depth: 2500.0             # km
+  lower_mantle_depth: 660.0
+mesh:
+  fine_size: 5.0            # km, around the trench and above fine_depth
+  coarse_size: 25.0         # km
+  fine_depth: 400.0         # km
+  grading_rate: 0.1         # cell size grows 0.1 km per km away from the fine region
+slab:
+  trench_position: 2000.0   # km
+  shape: analytic           # or: points, with points: [[0, 0], [100, 30], ...]
+  dip: 45.0                 # degrees
+  bending_radius: 250.0     # km
+  length: 500.0             # km along the slab
+  top_warming: 0.0          # K per km of depth at the slab top
+plates:
+  subducting_age: 55.0      # Myr at the trench
+  overriding_age: 30.0      # Myr
+thermal:
+  surface_temperature: 0.0
+  mantle_temperature: 1400.0
+  cooling_model: plate      # or half_space
+  plate_thickness: 125.0    # km
+  adiabat: 0.0              # K/km; 0: temperature is nonadiabatic, at most mantle_temperature
+                            # (the adiabat enters the flow law instead, as T + T_ad)
+  smoothing: 0.0            # km (Gaussian), 0 = none
+weak_zone:
+  interface: true
+  thickness: 25.0           # km, above the slab top
+  depth: 105.0              # km
+  transition: 2.5           # km
+  trailing_edge: true
+  trailing_edge_position: 500.0
+  trailing_edge_width: 25.0
+output:
+  directory: output
+  format: xdmf
+  plot: true

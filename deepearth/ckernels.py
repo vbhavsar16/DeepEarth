@@ -51,6 +51,8 @@ def _load():
         lib.csr_subblock.argtypes = [i64, I32, I32, I, i64, V, V]
         lib.cell_locate.restype = i64
         lib.cell_locate.argtypes = [i64, i64, D, I, i64, D, f64, I, D, D]
+        lib.csr_add.restype = None
+        lib.csr_add.argtypes = [i64, i64, I, D, I, I, D]
         lib.coupled_qp.restype = None
         lib.coupled_qp.argtypes = [i64, i64, i64, D, D, D, D, D, D, D, D, D]
         lib.coupled_res.restype = None
@@ -163,6 +165,16 @@ def cell_locate(xy, cells, pts, tol=1e-10):
     if lib.cell_locate(nv, len(cells), xy, cells, n, pts, tol, c, s, t) != 0:
         return None
     return c, s, t
+
+
+def csr_add(ed, Ke, indptr, cols, data):
+    """data += element matrices Ke (ne, nd, nd) at global dofs ed (ne, nd);
+    serial CSR (indptr, cols) with sorted rows."""
+    lib = _load()
+    ed = np.ascontiguousarray(ed, np.int64)
+    Ke = np.ascontiguousarray(Ke, np.float64)
+    ne, nd = ed.shape
+    lib.csr_add(ne, nd, ed, Ke, indptr, cols, data)
 
 
 def _c(a):

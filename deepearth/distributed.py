@@ -191,7 +191,9 @@ class OwnedRows:
         self.size = comm.getSize()
         self.n = len(l2g)
         self.nloc = rend - rstart
-        self.identity = bool(np.array_equal(l2g, np.arange(self.n)))
+        # identity only on one process: to_local must stay collective (a process whose local
+        # numbering happens to match the global one still needs its overlap values)
+        self.identity = self.size == 1 and bool(np.array_equal(l2g, np.arange(self.n)))
         idx = np.nonzero((l2g >= rstart) & (l2g < rend))[0]
         self.row_order = idx[np.argsort(l2g[idx], kind='stable')]
         if not np.array_equal(l2g[self.row_order], np.arange(rstart, rend)):

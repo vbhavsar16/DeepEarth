@@ -1,0 +1,82 @@
+{
+ "diagnostics": {
+  "cells": [
+   24,
+   12,
+   24
+  ],
+  "picard_iterations": 19,
+  "last_change": 3.864614120940857e-07,
+  "converged": true,
+  "wall_time_s": 365.67781627899967,
+  "unknowns_stokes": 188200,
+  "unknowns_heat": 60025,
+  "multigrid_levels": 3,
+  "processes": 1,
+  "process_grid": [
+   1,
+   1,
+   1
+  ],
+  "stokes_iterations_max": 28,
+  "Nu": 3.6374729699384467,
+  "Vrms": 39.90457952455652,
+  "w(0,0,0.5)": 119.17501369307661,
+  "T(0,0,0.5)": 0.7921892683291509,
+  "w(0,b,0.5)": -32.184299944072556,
+  "T(0,b,0.5)": 0.44879541319453214,
+  "w(a,b,0.5)": -119.17501317168347,
+  "T(a,b,0.5)": 0.20781073292018498,
+  "Q(0,0)": 6.793097911127957,
+  "Q(a,0)": 2.862283318483863,
+  "Q(0,b)": 1.979807328800741,
+  "Q(a,b)": 0.7764809757034723
+ },
+ "provenance": {
+  "deepearth_version": "1.0.0",
+  "deepearth_git_commit": "74d563e87a1dcf4fafd85b6eb6755970a17aad7f",
+  "petsc_version": "3.19.6",
+  "python_version": "3.12.3",
+  "numpy_version": "1.26.4",
+  "processes": 1,
+  "created_utc": "2026-12-19T12:14:09+00:00",
+  "command": "deepearth run deepearth/templates/busse_1a.yaml -q -s name=busse_1a_mode2_24 -s mesh.cells=24 -s mesh.cells_x=24 -s mesh.cells_y=12 -s convection3d.perturbation_y_weight=2.0 -s convection3d.reference=none -s output.directory=/home/user/subduction-all-around/results/busse1994_mode2 -s output.format=none",
+  "input": {
+   "model": "convection3d",
+   "name": "busse_1a_mode2_24",
+   "mesh": {
+    "cells": 24,
+    "cells_x": 24,
+    "cells_y": 12,
+    "partitioning": "auto"
+   },
+   "convection3d": {
+    "rayleigh_number": 30000.0,
+    "length_x": 1.0079,
+    "length_y": 0.6283,
+    "viscosity_contrast": 1.0,
+    "top_bottom": "rigid",
+    "reference": "none",
+    "perturbation_y_weight": 2.0,
+    "perturbation_amplitude": 0.05,
+    "perturbation": "xy",
+    "tolerance": 1e-06,
+    "max_iterations": 200,
+    "anderson_depth": 5,
+    "relaxation": 0.6
+   },
+   "solver": {
+    "stokes": "auto",
+    "krylov": "fgmres",
+    "velocity_preconditioner": "auto",
+    "schur_preconditioner": "auto",
+    "linear_rtol": "auto",
+    "petsc_options": {}
+   },
+   "output": {
+    "directory": "/home/user/subduction-all-around/results/busse1994_mode2",
+    "format": "none"
+   }
+  }
+ }
+}

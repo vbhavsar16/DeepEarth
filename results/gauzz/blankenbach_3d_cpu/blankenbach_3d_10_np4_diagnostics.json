@@ -1,0 +1,96 @@
+{
+ "diagnostics": {
+  "cells": [
+   10,
+   4,
+   10
+  ],
+  "picard_iterations": 12,
+  "last_change": 2.7197888669006076e-07,
+  "converged": true,
+  "wall_time_s": 8.516885643000023,
+  "unknowns_stokes": 12512,
+  "unknowns_heat": 3969,
+  "multigrid_levels": 2,
+  "processes": 4,
+  "process_grid": [
+   2,
+   1,
+   2
+  ],
+  "stokes_iterations_max": 24,
+  "Nu": 4.852969085686244,
+  "Vrms": 42.65902755446929,
+  "w(0,0,0.5)": 68.31829807857301,
+  "T(0,0,0.5)": 0.7758101541232899,
+  "w(0,b,0.5)": 68.31829810295658,
+  "T(0,b,0.5)": 0.7758101543826735,
+  "w(a,b,0.5)": -68.31829809515139,
+  "T(a,b,0.5)": 0.22418984603134262,
+  "Q(0,0)": 8.718569439961742,
+  "Q(a,0)": 0.6103346983811465,
+  "Q(0,b)": 8.718569445326528,
+  "Q(a,b)": 0.6103346961934354,
+  "reference": {
+   "Nu": {
+    "value": 4.852969085686244,
+    "published": 4.884409,
+    "uncertainty": 0.0,
+    "relative_difference": 0.006436789858047521
+   },
+   "Vrms": {
+    "value": 42.65902755446929,
+    "published": 42.864947,
+    "uncertainty": 0.0,
+    "relative_difference": 0.004803912285969016
+   }
+  }
+ },
+ "provenance": {
+  "deepearth_version": "1.0.0",
+  "deepearth_git_commit": "2273621ce574b115606928ec2e84ea38ee6ad0a1",
+  "petsc_version": "3.19.6",
+  "python_version": "3.12.3",
+  "numpy_version": "1.26.4",
+  "processes": 4,
+  "created_utc": "2026-12-20T09:38:43+00:00",
+  "command": "deepearth run deepearth/templates/blankenbach_3d.yaml -q -s name=blankenbach_3d_10_np4 -s mesh.cells=10 -s mesh.cells_x=10 -s mesh.cells_y=4 -s output.directory=/tmp/gz/de3d -s output.format=none",
+  "input": {
+   "model": "convection3d",
+   "name": "blankenbach_3d_10_np4",
+   "mesh": {
+    "cells": 10,
+    "cells_x": 10,
+    "cells_y": 4,
+    "partitioning": "auto"
+   },
+   "convection3d": {
+    "rayleigh_number": 10000.0,
+    "length_x": 1.0,
+    "length_y": 0.4,
+    "viscosity_contrast": 1.0,
+    "top_bottom": "free_slip",
+    "perturbation": "x",
+    "perturbation_amplitude": 0.02,
+    "reference": "blankenbach_1a",
+    "perturbation_y_weight": 1.0,
+    "tolerance": 1e-06,
+    "max_iterations": 200,
+    "anderson_depth": 5,
+    "relaxation": 0.6
+   },
+   "solver": {
+    "stokes": "auto",
+    "krylov": "fgmres",
+    "velocity_preconditioner": "auto",
+    "schur_preconditioner": "auto",
+    "linear_rtol": "auto",
+    "petsc_options": {}
+   },
+   "output": {
+    "directory": "/tmp/gz/de3d",
+    "format": "none"
+   }
+  }
+ }
+}

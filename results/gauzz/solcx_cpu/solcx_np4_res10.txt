@@ -1,0 +1,24 @@
+
+╔════════════════════════════════════════════╗
+║          GPU Stokes Solver  (PCG)          ║
+╠════════════════════════════════════════════╣
+║  Mesh            1024 × 1024  (res=10)     ║
+║  PCG iters       8  (tol=1e-09)            ║
+║  Krylov tol      rtol=1e-10  atol=1e-12    ║
+║  GMRES restart   400                       ║
+║  Output          disabled                  ║
+║  GPUs            none detected             ║
+╚════════════════════════════════════════════╝
+
+  Analytical solution : not found — skipping error calc
+
+  Assembling matrices...
+  Assembly done  5.83s
+  Initial velocity guess...
+--------------------------------------------------------------------------
+Primary job  terminated normally, but 1 process returned
+a non-zero exit code. Per user-direction, the job has been aborted.
+--------------------------------------------------------------------------
+--------------------------------------------------------------------------
+mpirun noticed that process rank 3 with PID 0 on node 0cdb32290731 exited on signal 9 (Killed).
+--------------------------------------------------------------------------

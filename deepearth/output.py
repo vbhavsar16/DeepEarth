@@ -26,8 +26,8 @@ import sys
 
 import numpy as np
 
-XDMF_TOPOLOGY = {6: 'Triangle_6', 9: 'Quadrilateral_9'}
-VTK_CELL = {6: 22, 9: 28}          # VTK_QUADRATIC_TRIANGLE, VTK_BIQUADRATIC_QUAD
+XDMF_TOPOLOGY = {6: 'Triangle_6', 9: 'Quadrilateral_9', 8: 'Hexahedron'}
+VTK_CELL = {6: 22, 9: 28, 8: 12}   # VTK_QUADRATIC_TRIANGLE, VTK_BIQUADRATIC_QUAD, VTK_HEXAHEDRON (3D: Q2 cells split in 8)
 
 
 def _git_commit():
@@ -75,6 +75,8 @@ def _coords3(grid):
     """Mesh coordinates as 3D points.  Depth-positive-down models
     (kinematic_slab) are written with y = -depth, so the surface is on top."""
     x = grid.mesh.x
+    if x.shape[1] == 3:
+        return np.asarray(x, float)
     y = -x[:, 1] if grid.depth_down else x[:, 1]
     return np.column_stack([x[:, 0], y, np.zeros(len(x))])
 

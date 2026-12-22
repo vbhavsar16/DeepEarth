@@ -1,0 +1,18 @@
+--- a/src/Convection.c	2026-12-19 10:43:57.785248162 +0000
++++ b/src/Convection.c	2026-12-19 10:43:57.802516639 +0000
+@@ -232,9 +232,12 @@
+ 		    x1 = E->X[1][node];
+ 		    z1 = E->X[3][node];
+ 		    y1 = E->X[2][node];
+-		    E->T[node] = 1 - z1 + E->convection.perturb_mag[p] * sin(M_PI * (1.0 - z1)) * 
+-		      cos(E->convection.perturb_k[p] * M_PI * x1) * 
+-		      ((E->mesh.nsd != 3) ? 1.0 : cos(E->convection.perturb_mm[p] * M_PI * y1)); /* saa benchmark harness: y wavenumber from perturbm (0 = y-invariant) */
++		    E->T[node] = 1 - z1;
++		    for(p = 0; p < E->convection.number_of_perturbations; p++) /* DeepEarth harness: sum of all perturbations */
++		      E->T[node] += E->convection.perturb_mag[p] * sin(M_PI * (1.0 - z1)) * 
++		        cos(E->convection.perturb_k[p] * M_PI * x1) * 
++		        ((E->mesh.nsd != 3) ? 1.0 : cos(E->convection.perturb_mm[p] * M_PI * y1)); /* saa benchmark harness: y wavenumber from perturbm (0 = y-invariant) */
++		    p = 0;
+ 		    
+ 		    //             E->T[node] = 1-z1 + E->convection.perturb_mag[p] *
+ 		    //                           sin(M_PI*(1.0-z1))*

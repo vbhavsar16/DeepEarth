@@ -1,0 +1,28 @@
+
+╔════════════════════════════════════════════╗
+║          GPU Stokes Solver  (PCG)          ║
+╠════════════════════════════════════════════╣
+║  Mesh            512 × 512  (res=9)        ║
+║  PCG iters       8  (tol=1e-09)            ║
+║  Krylov tol      rtol=1e-10  atol=1e-12    ║
+║  GMRES restart   400                       ║
+║  Output          disabled                  ║
+║  GPUs            none detected             ║
+╚════════════════════════════════════════════╝
+
+  Analytical solution : not found — skipping error calc
+
+  Assembling matrices...
+  Assembly done  1.36s
+  Initial velocity guess...
+  Initial solve done  5.62s  (8 GMRES its)
+
+  Pressure correction  (max 8 iters, tol=1e-09)
+
+
+  ────────────────────────────────────────────────
+  ✓ Converged at iter 4  (‖qk‖_M < 1e-09)
+  Final  ‖qk‖_M = 7.124582e-10
+  Loop   13.19s   │   Total  21.19s
+  ────────────────────────────────────────────────
+

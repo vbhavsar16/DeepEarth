@@ -151,6 +151,39 @@ preconditioner and are kept only for the record: `results/gpu/colab_t4.jsonl`
 (Dec 12, PETSc 3.22.3, host assembly; n = 512 GPU total 22.0-23.3 s) and
 `results/gpu/colab_t4_petsc325_*partial.jsonl` (Dec 16, interrupted runs).
 
+## Results: one T4 node, GPU against all 8 CPU cores (Dec 22 2026)
+
+Raw data and machine info: `results/gpu/t4_node_2026-12-22/`. One cloud VM
+with an NVIDIA Tesla T4 and 8 cores of an AMD EPYC 7V12; PETSc 3.25.6
+(conda-forge, CUDA 12.4), DeepEarth commit 5fd5cd2, P2-P1, tolerance 1e-8,
+best of 2 runs. Figure: `docs/figures/gpu_scaling_t4_node.pdf`.
+
+Stokes solve at 2.36M unknowns (n = 512), seconds, solver / total:
+
+| problem | CPU 1 core | CPU 8 cores | T4 GPU (GMG) |
+|---|---:|---:|---:|
+| isoviscous | 11.2 / 15.7 | 3.47 / 4.76 | 2.85 / 6.60 |
+| T-dependent (1e4) | 13.2 / 17.4 | 4.09 / 5.38 | 3.00 / 6.70 |
+| SolCx (1e6 jump) | 13.1 / 17.4 | 4.02 / 5.34 | 3.05 / 6.94 |
+
+- **Against one core** the T4 is 3.9-4.4x faster in the solver and 2.4-2.6x in
+  total, a little less than on Colab (4.9-6.2x and 2.6-2.9x), because this
+  node's CPU core is 2.4x faster than Colab's. The T4 itself also ran 2.2x
+  faster here than on Colab (6.6 against 14.4 s total), mostly from the faster
+  host and the Dec 18-19 setup speed-ups (commit 5fd5cd2 against 6daf640).
+- **Against the full node (8 cores) the T4 does not win yet.** Its solver is
+  only 1.2-1.4x faster, and in total the 8 cores are 1.3-1.4x faster than the
+  GPU. The gap is the work outside the Krylov solve (first assembly, 2.4-2.6 s,
+  and setup, 1.3 s), partly on one host core: 3.7-3.9 s against 1.3 s on 8 cores. These are the
+  targets listed under Status below; a bigger GPU (A100/H100, several times the
+  T4's memory bandwidth) is the other half of the answer.
+- **CPU strong scaling on one node:** 3.2-3.3x on 8 cores at 2.36M unknowns,
+  3.4-3.5x at 592k (1.4-1.5x on 2, 1.9-2.2x on 4). Sparse multigrid is
+  bandwidth bound, so the node's memory bandwidth, not its core count, sets
+  this; iteration counts stay within one of the serial ones.
+- Iteration counts and errors are identical to the Colab runs, and two repeats
+  agree within 4.4 %.
+
 ## Status
 
 The device path is exercised in the test suite with a CPU matrix type standing in for

@@ -38,6 +38,8 @@ cookbooks/index
 
 parameters
 time_stepping
+initial_conditions
+three_d
 parallel
 gpu
 performance

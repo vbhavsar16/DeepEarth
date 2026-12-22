@@ -1,0 +1,117 @@
+#!/bin/bash
+# All Paper 1 scaling runs on ONE rented GPU machine, unattended, in as little
+# machine time as possible (the machine is paid by the hour).
+#
+#   bash run_all.sh test    # ~10 min on a 2-GPU machine: install, 1 and 2 GPUs, small CPU MPI runs
+#   bash run_all.sh full    # ~45-60 min expected on an 8-GPU machine: everything below
+#
+# Run it detached so a dropped SSH connection does not stop it:
+#   nohup bash run_all.sh full > run.log 2>&1 &      (then: tail -f run.log)
+#
+# Phases of "full", each with a generous time limit (a guard against a hang, not a budget);
+# results are written as they come:
+#   gpu1    one GPU against one CPU core: 2D iso/tdep/SolCx, n = 64..1024 (GMG, GAMG)
+#   mgpu    strong scaling on 1, 2, 4, ... GPUs (2D iso, n = 1024 and 2048) and weak (n = 1024 sqrt(g))
+#   cpu2d   2D strong (n = 1024) and weak (256^2 cells per core) scaling, 1 core .. all physical cores
+#   cpu3d   3D strong (48^3 cells, 1000x viscosity jump, 8 cores .. all) and weak (24^3 cells per core)
+# The CPU phases run with the GPUs idle, so "all cores" is the full-node baseline for the GPU.
+#
+# At the end everything is in ~/deepearth_results.tar.gz: copy it to your computer
+#   scp <user>@<machine>:deepearth_results.tar.gz .
+# and then TERMINATE the instance in the provider's console (billing runs until then).
+#
+# Needs: a Linux GPU image with the NVIDIA driver (nvidia-smi works), curl, git, internet.
+# Installs PETSc 3.25 (CUDA) from conda-forge into ./env with micromamba; no root needed.
+set -u
+MODE=${1:-full}
+LIMIT_MIN=${LIMIT_MIN:-$([ "$MODE" = test ] && echo 40 || echo 300)}   # only a guard against a hang
+T0=$(date +%s)
+W=$PWD; O=$W/deepearth_results; mkdir -p "$O"
+log() { echo "[$(date -u +%H:%M:%S) +$(( ($(date +%s) - T0) / 60 ))min] $*" | tee -a "$O/progress.txt"; }
+left() { echo $(( LIMIT_MIN * 60 - ($(date +%s) - T0) )); }          # seconds left
+phase() {   # phase <name> <max minutes> <command...>: skipped when out of time, killed at its limit
+  local name=$1 max=$(( $2 * 60 )); shift 2
+  local l; l=$(left)
+  [ "$l" -lt 120 ] && { log "SKIP $name (time limit)"; return; }
+  [ "$max" -gt "$l" ] && max=$l
+  log "START $name (max $((max / 60)) min)"
+  timeout --signal=TERM --kill-after=30 "$max" bash -c "$*" >> "$O/$name.log" 2>&1
+  log "END $name (exit $?)"
+}
+
+# ---------------------------------------------------------------- machine info
+nvidia-smi > "$O/nvidia-smi.txt" 2>&1 || { echo "nvidia-smi failed: pick an image with the NVIDIA driver"; exit 1; }
+nvidia-smi topo -m > "$O/gpu_topology.txt" 2>&1
+{ lscpu; free -g; uname -a; cat /etc/os-release; } > "$O/cpu_info.txt" 2>&1
+NGPU=$(nvidia-smi -L | grep -c '^GPU')
+NCORE=$(lscpu -p=Core,Socket | grep -v '^#' | sort -u | wc -l)     # physical cores
+log "mode $MODE: $NGPU GPUs, $NCORE physical cores, limit $LIMIT_MIN min"
+
+# ---------------------------------------------------------------- install (~5 min)
+CU=$(nvidia-smi | sed -n 's/.*CUDA Version: *\([0-9]*\.[0-9]*\).*/\1/p')
+case $CU in 12.[6-9]*|1[3-9]*) CU=12.6 ;; esac
+if [ ! -x "$W/env/bin/python" ]; then
+  log "installing PETSc 3.25 (CUDA $CU)"
+  curl -fsSL -o "$W/mm" https://github.com/mamba-org/micromamba-releases/releases/latest/download/micromamba-linux-64
+  chmod +x "$W/mm"
+  "$W/mm" create -y -q -r "$W/mamba" -p "$W/env" -c conda-forge python=3.11 "petsc=3.25.*=cuda12_real*" \
+      "cuda-version=$CU" "petsc4py=3.25.*" mpi4py openmpi scipy matplotlib pyyaml h5py \
+      c-compiler cxx-compiler cuda-nvcc > "$O/install.log" 2>&1 || { tail -40 "$O/install.log"; exit 1; }
+fi
+# a GPU image's own MPI (HPC-X etc.) must not leak into conda's Open MPI
+for v in $(env | sed -n 's/^\(\(OMPI\|OPAL\|PMIX\|PRTE\)_[A-Za-z0-9_]*\)=.*/\1/p'); do unset "$v"; done
+export PATH=$W/env/bin:$PATH OMP_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1 MPLBACKEND=Agg
+export OMPI_ALLOW_RUN_AS_ROOT=1 OMPI_ALLOW_RUN_AS_ROOT_CONFIRM=1
+echo "-use_gpu_aware_mpi 0" > ~/.petscrc
+python -c "from petsc4py import PETSc; m = PETSc.Mat().create(); m.setType('aijcusparse'); print('PETSc', PETSc.Sys.getVersion(), 'CUDA OK')" \
+    | tee -a "$O/progress.txt" || exit 1
+[ -d "$W/DeepEarth" ] || git clone -q https://github.com/vbhavsar16/DeepEarth.git "$W/DeepEarth"
+cd "$W/DeepEarth"; git log --oneline -1 > "$O/commit.txt"; export PYTHONPATH=$PWD
+mkdir -p /tmp/aspect/benchmarks/solcx
+curl -fsSL https://raw.githubusercontent.com/geodynamics/aspect/main/benchmarks/solcx/solcx.h \
+    -o /tmp/aspect/benchmarks/solcx/solcx.h && ASPECT_DIR=/tmp/aspect bash benchmarks/solcx/build_solcx_lib.sh /tmp \
+    >> "$O/install.log" 2>&1 && export DEEPEARTH_SOLCX_LIB=/tmp/libsolcx.so
+log "installed: $(cat "$O/commit.txt")"
+
+SW=benchmarks/common/deepearth_sweep.py
+MPI="mpirun --oversubscribe --bind-to core"
+# one GPU per MPI rank: rank i sees only GPU i
+cat > "$W/gpu_bind.sh" <<'EOF'
+#!/bin/bash
+export CUDA_VISIBLE_DEVICES=${OMPI_COMM_WORLD_LOCAL_RANK:-0}
+exec "$@"
+EOF
+chmod +x "$W/gpu_bind.sh"
+GB=$W/gpu_bind.sh
+pow2_upto() { local p=1 out=""; while [ "$p" -le "$1" ]; do out="$out $p"; p=$((p * 2)); done
+              [ $((p / 2)) -ne "$1" ] && out="$out $1"; echo $out; }
+GPUS=$(pow2_upto "$NGPU"); CORES=$(pow2_upto "$NCORE")
+export O SW MPI GB GPUS CORES NCORE NGPU
+
+if [ "$MODE" = test ]; then
+  # does everything work at all? small sizes, 1 and 2 GPUs, CPU MPI in 2D and 3D
+  phase t_gpu1 5 'python $SW iso 64,256 element=p2 velocity_pc=gmg solver=iterative device=cuda schur_pc=jacobi repeat=1 | tee -a $O/gpu1.jsonl'
+  phase t_mgpu 5 'for g in $GPUS; do $MPI -np $g $GB python $SW iso 256,512 element=p2 velocity_pc=gmg solver=iterative device=cuda schur_pc=jacobi repeat=1 | tee -a $O/mgpu.jsonl; done'
+  phase t_cpu 5 '$MPI -np 2 python $SW iso 256 element=p2 velocity_pc=gmg solver=iterative repeat=1 | tee -a $O/cpu.jsonl;
+                 $MPI -np 2 python benchmarks/scaling/stokes3d_scaling.py 12,12,12 contrast=1000 repeat=1 out=$O/cpu.jsonl'
+else
+  phase gpu1 40 'DEVICE=cuda NP=1 NS=64,128,256,512,1024 STEPS="cpu1 gmg gamg logs" OUT=$O/gpu1 bash benchmarks/gpu/gpu_scaling.sh'
+  phase mgpu 45 'for n in 1024 2048; do for g in $GPUS; do
+                   [ $n = 2048 ] && [ $g = 1 ] && continue     # 37.7M unknowns: needs 2+ GPUs
+                   echo "== strong n=$n gpus=$g"
+                   $MPI -np $g $GB python $SW iso $n element=p2 velocity_pc=gmg solver=iterative device=cuda schur_pc=jacobi repeat=2 | tee -a $O/mgpu.jsonl
+                 done; done
+                 for g in 4; do [ $g -le $NGPU ] || continue
+                   echo "== weak n=2048 gpus=$g"; $MPI -np $g $GB python $SW iso 2048 element=p2 velocity_pc=gmg solver=iterative device=cuda schur_pc=jacobi repeat=2 | tee -a $O/mgpu.jsonl
+                 done'
+  phase cpu2d 60 'NPS="$CORES" KINDS="strong2d weak2d" N2S=1024 W2=256 OUT=$O/cpu bash benchmarks/scaling/cpu_scaling.sh'
+  NPS3=$(for p in $CORES; do [ "$p" -ge 8 ] && echo -n "$p "; done); export NPS3
+  phase cpu3d 90 'for p in $NPS3; do $MPI -np $p python benchmarks/scaling/stokes3d_scaling.py 48,48,48 contrast=1000 repeat=2 out=$O/cpu/scaling.jsonl; done
+                  NPS="$CORES" KINDS="weak3d" W3=24 OUT=$O/cpu3dweak bash benchmarks/scaling/cpu_scaling.sh'
+fi
+
+if [ "$MODE" = test ]; then   # show what happened, for the check before the big machine
+  for f in "$O"/t_*.log; do echo "---- $(basename "$f")"; grep -E '^\{|rror|Traceback|failed' "$f" | cut -c1-300 | tail -12; done
+fi
+cd "$W"; tar czf deepearth_results.tar.gz deepearth_results
+log "DONE in $(( ($(date +%s) - T0) / 60 )) min. Copy ~/deepearth_results.tar.gz, then TERMINATE the instance."

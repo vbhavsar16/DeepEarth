@@ -46,9 +46,22 @@ MODELS = {
     'vk2008': 'The van Keken et al. (2008) subduction benchmark (cases 1a-2b): 45 degree slab at 5 cm/yr, '
               '50 km rigid plate, 660 x 600 km. Dimensional. Reports T_11_11, T_slab and T_wedge with '
               'the published values.',
+    'subduction_ic': 'Initial state of a dynamic subduction model on a 2D Cartesian section (x by depth, km): '
+                     'temperature from plate-cooling or half-space profiles bent into the slab, weak zones '
+                     '(plate interface, trailing edge) and mantle layers, on a mesh refined near the trench '
+                     'and in the upper mantle. Builds and writes the fields and a check plot; it solves no '
+                     'flow equations (the dynamic model will start from the same sections).',
+    'convection3d': 'Steady 3D Boussinesq convection in a length_x x length_y x 1 box (Q2-Q1 hexahedra, '
+                    'geometric multigrid): T = 1 at the bottom, T = 0 at the top, insulated sides, rigid or '
+                    'free-slip top and bottom, free-slip (mirror-symmetric) sides, buoyancy Ra T. '
+                    'Nondimensional. Picard iteration with Anderson acceleration to the steady state. The '
+                    'Busse et al. (1994) benchmark cases 1a and 2 are templates (deepearth template busse_1a, '
+                    'busse_2).',
 }
 ALL = tuple(MODELS)
 SLAB, BOXES, CONV, VK = ('kinematic_slab',), ('box', 'solcx', 'solkz'), ('convection',), ('vk2008',)
+SUBIC = ('subduction_ic',)
+C3 = ('convection3d',)
 NONLIN = ('kinematic_slab', 'box', 'convection', 'vk2008')
 
 
@@ -163,8 +176,13 @@ SCHEMA = {
                          '(coarsest at least 4 cells deep) with gmg, enough for at least 4 coarse cells per '
                          'process on a distributed mesh, else 0.',
                          models=SLAB + VK + CONV, minimum=0, allow=('auto',)),
-        'cells': P('int', 32, 'Cells along each side of the unit box (convection: across the layer depth; '
-                   'round(width * cells) along it).', models=BOXES + CONV, minimum=1),
+        'cells': P('int', {'box': 32, 'solcx': 32, 'solkz': 32, 'convection': 32, 'convection3d': 16},
+                   'Cells along each side of the unit box (convection, convection3d: across the layer depth; '
+                   'round(width * cells) along it).', models=BOXES + CONV + C3, minimum=1),
+        'cells_x': P('int', 'auto', 'Cells along x. auto: round(length_x * cells). Multigrid needs cell counts '
+                     'that can be halved together (e.g. 16 x 8 x 16).', models=C3, minimum=1, allow=('auto',)),
+        'cells_y': P('int', 'auto', 'Cells along y. auto: round(length_y * cells).', models=C3, minimum=1,
+                     allow=('auto',)),
         'grading': P('float', 0.0, 'Clusters the rows of cells towards the top and bottom boundary layers: '
                      'z = s - g sin(2 pi s) / (2 pi) for uniform s (0 <= g < 1; 0.5 halves the cell height at '
                      'the boundaries). With refinements > 0 it applies to the coarsest mesh.',
@@ -173,6 +191,18 @@ SCHEMA = {
                      'Taylor-Hood quadrilaterals (kinematic_slab: gmsh recombines the triangulation into '
                      'an all-quadrilateral mesh).',
                      choices=('p2p1', 'q2q1'), models=BOXES + SLAB + CONV + VK),
+        'fine_size': P('float', 5.0, 'Cell size in the refined region (around the trench, above fine_depth).',
+                       'km', models=SUBIC, positive=True),
+        'coarse_size': P('float', 25.0, 'Largest cell size, far from the refined region.', 'km', models=SUBIC,
+                         positive=True),
+        'fine_x_min': P('float', 'auto', 'Left end of the refined band in x. auto: 200 km left of the trench.',
+                        'km', models=SUBIC, allow=('auto',)),
+        'fine_x_max': P('float', 'auto', 'Right end of the refined band in x. auto: 800 km right of the trench.',
+                        'km', models=SUBIC, allow=('auto',)),
+        'fine_depth': P('float', 400.0, 'Cells are fine_size thick above this depth.', 'km', models=SUBIC,
+                        minimum=0.0),
+        'grading_rate': P('float', 0.1, 'Outside the refined region the cell size grows by this many km per km '
+                          'of distance (up to coarse_size).', models=SUBIC, minimum=0.0),
         'partitioning': P('str', 'auto', 'How the mesh is shared by MPI processes. distributed: a coarse mesh '
                           'is built on process 0, partitioned by DMPlex and refined in parallel, so each '
                           'process stores only its part. replicated: every process stores the '
@@ -192,13 +222,81 @@ SCHEMA = {
                                   'constant-viscosity wedge, 154 km otherwise (the benchmark values).',
                                   'km', models=SLAB, allow=('auto',)),
     },
+    'domain': {
+        'width': P('float', 5000.0, 'Width of the section (x from 0 to width).', 'km', models=SUBIC, positive=True),
+        'depth': P('float', 2500.0, 'Depth of the section.', 'km', models=SUBIC, positive=True),
+        'lower_mantle_depth': P('float', 660.0, 'Top of the lower mantle (layer 1 below it, 0 above).', 'km',
+                                models=SUBIC, positive=True),
+    },
+    'slab': {
+        'trench_position': P('float', 2000.0, 'x of the trench. The subducting plate lies left of it and '
+                             'the slab dips to the right, under the overriding plate.', 'km', models=SUBIC,
+                             positive=True),
+        'shape': P('str', 'analytic', 'analytic: a circular bend of bending_radius from horizontal to dip, '
+                   'then straight, length km along the slab. points: the slab top through the given points.',
+                   choices=('analytic', 'points'), models=SUBIC),
+        'dip': P('float', 45.0, 'Dip of the straight part of the slab (shape analytic).', 'degrees',
+                 models=SUBIC, positive=True),
+        'bending_radius': P('float', 250.0, 'Radius of the bend at the trench (0: a kink) (shape analytic).', 'km',
+                            models=SUBIC, minimum=0.0),
+        'length': P('float', 500.0, 'Length of the slab top, along the slab, from the trench (shape analytic).',
+                    'km', models=SUBIC, positive=True),
+        'points': P('points', None, 'Slab top for shape points: a list of [distance right of the trench, depth] '
+                    'pairs in km, starting with [0, 0], e.g. [[0, 0], [100, 30], [300, 200]]. Straight '
+                    'segments join them.', models=SUBIC, optional=True),
+        'top_warming': P('float', 0.0, 'Temperature of the slab top rises by this much per km of depth (up to '
+                         'the mantle temperature), and the slab profile spans from it to the mantle '
+                         'temperature. 0: the slab top stays at the surface temperature.', 'K/km',
+                         models=SUBIC, minimum=0.0),
+    },
+    'plates': {
+        'subducting_age': P('float', 55.0, 'Age of the subducting plate at the trench (and of the slab).', 'Myr',
+                            models=SUBIC, minimum=0.0),
+        'subducting_age_at_left': P('float', 'none', 'Age of the subducting plate at x = 0, varying linearly to '
+                                    'subducting_age at the trench. none: the same age everywhere.', 'Myr',
+                                    models=SUBIC, minimum=0.0, allow=('none',)),
+        'overriding_age': P('float', 30.0, 'Age of the overriding plate.', 'Myr', models=SUBIC, minimum=0.0),
+    },
+    'weak_zone': {
+        'interface': P('bool', True, 'A weak zone above the slab top (the plate interface), from the trench '
+                       'down to depth.', models=SUBIC),
+        'thickness': P('float', 25.0, 'Thickness of the interface weak zone, measured normal to the slab top.',
+                       'km', models=SUBIC, positive=True),
+        'depth': P('float', 105.0, 'Deepest extent of the interface weak zone.', 'km', models=SUBIC,
+                   positive=True),
+        'transition': P('float', 2.5, 'Width of the smooth (tanh) edge of every weak zone; 0: sharp.', 'km',
+                        models=SUBIC, minimum=0.0),
+        'trailing_edge': P('bool', True, 'A vertical weak layer through the subducting plate near its trailing '
+                           'edge, which frees the plate from the left side of the domain.', models=SUBIC),
+        'trailing_edge_position': P('float', 500.0, 'x of the left side of the trailing-edge weak layer.', 'km',
+                                    models=SUBIC, minimum=0.0),
+        'trailing_edge_width': P('float', 25.0, 'Width of the trailing-edge weak layer.', 'km', models=SUBIC,
+                                 positive=True),
+        'trailing_edge_depth': P('float', 'auto', 'Depth of the trailing-edge weak layer. auto: '
+                                 'thermal.plate_thickness.', 'km', models=SUBIC, positive=True, allow=('auto',)),
+    },
     'kinematics': {
         'slab_speed': P('float', 100.0, 'Convergence speed imposed on the slab.', 'mm/yr', models=SLAB,
                         positive=True),
     },
     'thermal': {
-        'surface_temperature': P('float', 0.0, 'Surface temperature.', 'deg C', models=SLAB),
-        'mantle_temperature': P('float', 1350.0, 'Mantle temperature.', 'deg C', models=SLAB),
+        'surface_temperature': P('float', 0.0, 'Surface temperature.', 'deg C', models=SLAB + SUBIC),
+        'mantle_temperature': P('float', {'kinematic_slab': 1350.0, 'subduction_ic': 1400.0},
+                                'Mantle temperature (subduction_ic: at the surface, before the adiabat).', 'deg C',
+                                models=SLAB + SUBIC),
+        'cooling_model': P('str', 'plate', 'Thermal profile of both plates: plate (plate model, base held at the '
+                           'mantle temperature at plate_thickness) or half_space.',
+                           choices=('plate', 'half_space'), models=SUBIC),
+        'plate_thickness': P('float', 125.0, 'Thickness of the plate model.', 'km', models=SUBIC, positive=True),
+        'adiabat': P('float', 0.0, 'Adiabatic gradient added to the temperature field. 0 (the default) for '
+                     'Boussinesq models, whose temperature is the nonadiabatic one, at most the mantle '
+                     'temperature; there the adiabat belongs in the flow law instead, as T + T_ad (Jadamec '
+                     '2015 uses 0.3 K/km). A nonzero value is for models that carry the full temperature.',
+                     'K/km', models=SUBIC, minimum=0.0),
+        'diffusivity': P('float', 1e-6, 'Thermal diffusivity of the cooling profiles.', 'm^2/s', models=SUBIC,
+                         positive=True),
+        'smoothing': P('float', 0.0, 'Width (standard deviation) of a Gaussian smoothing of the plate and slab '
+                       'temperatures (the adiabat is kept exact). 0: none.', 'km', models=SUBIC, minimum=0.0),
         'slab_age': P('float', 100.0, 'Age of the incoming plate (half-space cooling profile at the trench).',
                       'Myr', models=SLAB, positive=True),
         'surface_heat_flow': P('float', 0.065, 'Surface heat flow of the overriding plate (back-arc geotherm).',
@@ -264,6 +362,39 @@ SCHEMA = {
                                 'blankenbach_2b', 'tosi2015_1', 'tosi2015_2', 'tosi2015_3', 'tosi2015_4',
                                 'tosi2015_5a'),
                        models=CONV),
+    },
+    'convection3d': {
+        'rayleigh_number': P('float', 3e4, 'Ra.', models=C3, positive=True),
+        'length_x': P('float', 1.0, 'Box length along x (the depth is 1).', models=C3, positive=True),
+        'length_y': P('float', 1.0, 'Box length along y.', models=C3, positive=True),
+        'viscosity_contrast': P('float', 1.0, 'r = eta(T=0) / eta(T=1) for the temperature-dependent law of '
+                                'Busse et al. (1994) case 2, eta = exp[Q/(T + G) - Q/(0.5 + G)], '
+                                'Q = 225/ln r - 0.25 ln r, G = 15/ln r - 0.5 (eta = 1 at T = 0.5). '
+                                '1: constant viscosity.', models=C3, positive=True),
+        'top_bottom': P('str', 'rigid', 'Velocity condition at the top and bottom: rigid (no slip, as in Busse '
+                        'et al. 1994) or free_slip. The sides are always free slip.',
+                        choices=('rigid', 'free_slip'), models=C3),
+        'perturbation_amplitude': P('float', 0.05, 'A in the initial T = 1 - z + A (cos(pi x / length_x) + '
+                                    'cos(pi y / length_y)) sin(pi z): an upwelling at (0, 0).', models=C3),
+        'perturbation': P('str', 'xy', 'xy: the perturbation above (Busse et al. 1994); x: only the cos(pi x / '
+                          'length_x) term, which grows into rolls along y (two-dimensional convection in a 3D '
+                          'box, as in the 3D Blankenbach case of the GAUZZ paper).', choices=('xy', 'x'),
+                          models=C3),
+        'perturbation_y_weight': P('float', 1.0, 'Factor on the cos(pi y / length_y) term of the xy '
+                                   'perturbation. Busse case 1a has a second steady state, with a downwelling '
+                                   'at (0, length_y), which 2 reaches; 1 gives the standard one.', models=C3),
+        'tolerance': P('float', 1e-6, 'Stop when the largest change of T in a Picard iteration is below this.',
+                       models=C3, positive=True),
+        'max_iterations': P('int', 200, 'Most Picard iterations.', models=C3, minimum=1),
+        'anderson_depth': P('int', 5, 'Previous iterates used by Anderson acceleration (0: plain Picard with '
+                            'relaxation).', models=C3, minimum=0),
+        'relaxation': P('float', 0.6, 'Mixing (damping) factor of the Anderson / Picard update.', models=C3,
+                        positive=True),
+        'reference': P('str', 'none', 'Compare with published results: busse_1a, busse_2 (Busse et al. 1994 '
+                       'standard values of Nu, Vrms, w, T and the surface heat flux Q at the corners, with '
+                       'their uncertainties, as tabulated by Kameyama et al. 2005); blankenbach_1a (Nu and '
+                       'Vrms of Blankenbach et al. 1989 case 1a, for rolls in a box with free slip everywhere).',
+                       choices=('none', 'busse_1a', 'busse_2', 'blankenbach_1a'), models=C3),
     },
     'time': {
         'scheme': P('str', 'bdf2', 'Time discretisation of the energy equation: bdf2 (second order, '
@@ -352,6 +483,7 @@ SCHEMA = {
         'snapshot_every': P('int', 0, 'Also write the fields every this many time steps, with a time-series '
                             'index (<name>_series.xdmf, or .pvd for vtu) that ParaView opens as one '
                             'animation. 0: final state only.', models=CONV, minimum=0),
+        'plot': P('bool', True, 'Also write a check plot, <name>_initial_condition.png.', models=SUBIC),
     },
 }
 SECTION_DOC = {
@@ -359,6 +491,13 @@ SECTION_DOC = {
     'geometry': 'Subduction-zone geometry. The slab is straight with dip atan(1/2) in a 400 km x 200 km '
                 'domain (Wilson & van Keken 2023); general slab geometries come with the '
                 'initial-condition builder.',
+    'domain': 'Size of the section and the mantle layers (model subduction_ic).',
+    'slab': 'Trench position and slab shape (model subduction_ic). The top surface of the subducting plate is '
+            'one curve, flat up to the trench and then the slab top; the subducting plate\'s thermal profile '
+            'follows it.',
+    'plates': 'Plate ages (model subduction_ic).',
+    'weak_zone': 'Weak zones, written as a fraction A from 1 inside to 0 outside (model subduction_ic). A '
+                 'dynamic model turns A into a viscosity, e.g. eta = eta0 10^((1 - A) log10(eta_eff / eta0)).',
     'kinematics': 'Prescribed plate motion.',
     'thermal': 'Thermal boundary conditions and material properties.',
     'rheology': 'Viscosity law: a mapping with key law and that law\'s parameters (see Rheology laws).',
@@ -367,6 +506,7 @@ SECTION_DOC = {
     'solkz': 'SolKz problem.',
     'vk2008': 'van Keken et al. (2008) benchmark case (model vk2008).',
     'convection': 'Thermal convection problem (model convection).',
+    'convection3d': 'Steady 3D convection problem (model convection3d).',
     'time': 'Time stepping (model convection).',
     'checkpoint': 'Checkpoints and restarts (model convection). Files go to output.directory/checkpoints: '
                   'one .npz per process and a .json index written last, so an index always names a '
@@ -417,6 +557,12 @@ def _coerce(p, v, where, errs, model):
         elif t == 'dict':
             if not isinstance(v, dict):
                 raise TypeError
+        elif t == 'points':
+            if (not isinstance(v, list) or len(v) < 2
+                    or not all(isinstance(q, list) and len(q) == 2 for q in v)):
+                errs.append(f'{where}: expected a list of at least two [a, b] pairs')
+                return None
+            v = [[float(a), float(b)] for a, b in v]
         elif t == 'law':
             return _law(v, where, errs, model)
         elif t == 'laws':
@@ -426,7 +572,7 @@ def _coerce(p, v, where, errs, model):
             return [_law(x, f'{where}[{i}]', errs, model) for i, x in enumerate(v)]
     except (TypeError, ValueError):
         kind = {'float': 'a number', 'int': 'an integer', 'bool': 'true or false', 'str': 'a string',
-                'dict': 'a mapping'}[t]
+                'dict': 'a mapping', 'points': 'a list of [a, b] number pairs'}[t]
         extra = f" or {', '.join(repr(a) for a in p.allow)}" if p.allow else ''
         errs.append(f'{where}: expected {kind}{extra}, got {v!r}')
         return None
@@ -536,6 +682,13 @@ def _check_model(c, errs):
         zio = g['inflow_outflow_depth']
         if zio != 'auto' and not z2 < zio < 200.0:
             errs.append(f'geometry.inflow_outflow_depth: must lie between plate_thickness and 200 km, got {zio}')
+    if m == 'subduction_ic':
+        _check_subduction_ic(c, errs)
+    if m == 'convection3d':
+        vp = c['solver']['velocity_preconditioner']
+        if c['solver']['stokes'] != 'direct' and vp not in ('auto', 'gmg', 'hypre', 'gamg', 'lu', 'ilu', 'jacobi'):
+            errs.append(f'solver.velocity_preconditioner: {vp!r} is not available for convection3d '
+                        '(auto/gmg, hypre, gamg, lu, ilu, jacobi)')
     if m in ('box', 'convection') and c['solver']['nonlinear'] == 'picard-split':
         errs.append('solver.nonlinear: picard-split is only available for kinematic_slab')
     if m != 'convection' and c.get('rheology') and _uses_depth(c['rheology']):
@@ -547,6 +700,31 @@ def _check_model(c, errs):
         if r != 'auto' and r > 0 and c['mesh']['cells'] % 2 ** r:
             errs.append(f"mesh.refinements: mesh.cells ({c['mesh']['cells']}) must be divisible by "
                         f"2^refinements ({2 ** r})")
+
+
+def _check_subduction_ic(c, errs):
+    dom, sl, m, wz = c['domain'], c['slab'], c['mesh'], c['weak_zone']
+    W, D = dom['width'], dom['depth']
+    if not 0 < sl['trench_position'] < W:
+        errs.append(f"slab.trench_position: must lie inside the domain (0 < x < {W:g} km), got "
+                    f"{sl['trench_position']:g}")
+    if sl['shape'] == 'points':
+        pts = sl['points']
+        if pts is None:
+            errs.append('slab.points: required for slab.shape points')
+        else:
+            if pts[0] != [0.0, 0.0]:
+                errs.append(f'slab.points: must start at the trench, [0, 0]; got {pts[0]}')
+            if any(b[1] < a[1] for a, b in zip(pts, pts[1:])):
+                errs.append('slab.points: the depth must not decrease along the slab')
+    elif sl['dip'] >= 90:
+        errs.append(f"slab.dip: must be < 90 degrees, got {sl['dip']:g}")
+    if m['fine_size'] > m['coarse_size']:
+        errs.append(f"mesh.fine_size ({m['fine_size']:g}) must not exceed mesh.coarse_size ({m['coarse_size']:g})")
+    if min(W, D) / m['fine_size'] > 20000:
+        errs.append('mesh.fine_size: too small for the domain (more than 20000 cells along a side)')
+    if wz['trailing_edge'] and wz['trailing_edge_position'] + wz['trailing_edge_width'] >= sl['trench_position']:
+        errs.append('weak_zone.trailing_edge_position: the trailing-edge weak layer must lie left of the trench')
 
 
 def _uses_depth(law):

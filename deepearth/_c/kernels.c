@@ -507,3 +507,30 @@ i64 cell_locate(i64 nv, i64 ne, const double *xy, const i64 *cells, i64 np, cons
   free(ptr); free(box); free(mem); free(fill);
   return 0;
 }
+
+/* ---------------------------------------------------------------------------
+ * Add element matrices Ke[e][i][j] (ne x nd x nd) with global dofs ed[e][i]
+ * into the values of a CSR matrix whose rows hold sorted global columns
+ * (serial: row r = dof r).  Binary search per row segment; no perm array, so
+ * memory stays O(nnz) (3D Q2 elements have 89^2 entries each).
+ */
+static inline i64 find_col(const i64 *cols, i64 lo, i64 hi, i64 c) {
+  while (lo < hi) { i64 m = (lo + hi) >> 1; if (cols[m] < c) lo = m + 1; else hi = m; }
+  return lo;
+}
+
+void csr_add(i64 ne, i64 nd, const i64 *ed, const double *Ke, const i64 *indptr, const i64 *cols,
+             double *data) {
+  for (i64 e = 0; e < ne; e++) {
+    const i64 *d = ed + e * nd;
+    const double *K = Ke + e * nd * nd;
+    for (i64 i = 0; i < nd; i++) {
+      i64 r = d[i], lo = indptr[r], hi = indptr[r + 1];
+      for (i64 j = 0; j < nd; j++) {
+        double v = K[i * nd + j];
+        if (v == 0.0) continue;
+        data[find_col(cols, lo, hi, d[j])] += v;
+      }
+    }
+  }
+}

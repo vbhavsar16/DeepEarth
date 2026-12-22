@@ -1,0 +1,32 @@
+# Full input of run 'busse_1a_mode2_24', defaults filled in (deepearth 1.0.0, 2026-12-19T12:14:09+00:00). Rerun with: deepearth run /home/user/subduction-all-around/results/busse1994_mode2/busse_1a_mode2_24_input.yaml
+model: convection3d
+name: busse_1a_mode2_24
+mesh:
+  cells: 24
+  cells_x: 24
+  cells_y: 12
+  partitioning: auto
+convection3d:
+  rayleigh_number: 30000.0
+  length_x: 1.0079
+  length_y: 0.6283
+  viscosity_contrast: 1.0
+  top_bottom: rigid
+  reference: none
+  perturbation_y_weight: 2.0
+  perturbation_amplitude: 0.05
+  perturbation: xy
+  tolerance: 1.0e-06
+  max_iterations: 200
+  anderson_depth: 5
+  relaxation: 0.6
+solver:
+  stokes: auto
+  krylov: fgmres
+  velocity_preconditioner: auto
+  schur_preconditioner: auto
+  linear_rtol: auto
+  petsc_options: {}
+output:
+  directory: /home/user/subduction-all-around/results/busse1994_mode2
+  format: none

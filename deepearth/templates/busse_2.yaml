@@ -1,0 +1,17 @@
+# Busse et al. (1994) 3D convection benchmark, case 2: temperature-dependent viscosity
+# (contrast 20, eta = exp[Q/(T + G) - Q/(0.5 + G)]), Ra = 2e4 (at T = 0.5), unit cube,
+# rigid top and bottom, free-slip (mirror-symmetric) sides.
+# Run:  deepearth run busse_2.yaml
+model: convection3d
+name: busse_2
+mesh:
+  cells: 16
+convection3d:
+  rayleigh_number: 2.0e4
+  length_x: 1.0
+  length_y: 1.0
+  viscosity_contrast: 20.0
+  top_bottom: rigid
+  reference: busse_2
+output:
+  directory: output

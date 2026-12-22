@@ -12,12 +12,14 @@ An input file is YAML. `model` picks the model; every other top-level key is a s
 - `solkz`: SolKz: unit box with a viscosity that grows smoothly, exp(2 B z), by viscosity_contrast from bottom to top (Revenaugh & Parsons 1987; Duretz et al. 2011), forced by f_z = sin(2 z) cos(3 pi x) as in ASPECT. Nondimensional. Errors are reported when the analytic solution library is available (DEEPEARTH_SOLKZ_LIB).
 - `convection`: Time-dependent Boussinesq convection in a width x 1 box: free slip on every side, T = 1 at the bottom, T = 0 at the top, insulated sides, buoyancy Ra T. Nondimensional. Time stepping (BDF2, BDF1 or Crank-Nicolson, adaptive step) to an end time or to a steady state, with checkpoints and restarts. The Blankenbach et al. (1989) benchmark cases are templates (deepearth template blankenbach_1a, ...).
 - `vk2008`: The van Keken et al. (2008) subduction benchmark (cases 1a-2b): 45 degree slab at 5 cm/yr, 50 km rigid plate, 660 x 600 km. Dimensional. Reports T_11_11, T_slab and T_wedge with the published values.
+- `subduction_ic`: Initial state of a dynamic subduction model on a 2D Cartesian section (x by depth, km): temperature from plate-cooling or half-space profiles bent into the slab, weak zones (plate interface, trailing edge) and mantle layers, on a mesh refined near the trench and in the upper mantle. Builds and writes the fields and a check plot; it solves no flow equations (the dynamic model will start from the same sections).
+- `convection3d`: Steady 3D Boussinesq convection in a length_x x length_y x 1 box (Q2-Q1 hexahedra, geometric multigrid): T = 1 at the bottom, T = 0 at the top, insulated sides, rigid or free-slip top and bottom, free-slip (mirror-symmetric) sides, buoyancy Ra T. Nondimensional. Picard iteration with Anderson acceleration to the steady state. The Busse et al. (1994) benchmark cases 1a and 2 are templates (deepearth template busse_1a, busse_2).
 
 ## Top level
 
 | Parameter | Default | Units | Models | Description |
 |---|---|---|---|---|
-| `model` | required |  | all | Which model to run. Choices: kinematic_slab, box, solcx, solkz, convection, vk2008. |
+| `model` | required |  | all | Which model to run. Choices: kinematic_slab, box, solcx, solkz, convection, vk2008, subduction_ic, convection3d. |
 | `name` | (none) |  | all | Run name, used for output file names. Default: the input file name, or the model. |
 
 ## `mesh`
@@ -28,9 +30,17 @@ Mesh resolution and element type.
 |---|---|---|---|---|
 | `element_size` | 1 | km | kinematic_slab, vk2008 | Element size at the slab-wedge coupling point; the mesh grades to 6x coarser away from the slab. |
 | `refinements` | kinematic_slab: 0; vk2008: 0; convection: auto |  | kinematic_slab, vk2008, convection | Build a coarser mesh (kinematic_slab: at element_size * 2^refinements with gmsh; convection: cells / 2^refinements cells), then refine it uniformly this many times with DMPlex. Same final mesh size; the nested levels allow geometric multigrid (solver.velocity_preconditioner: gmg). convection auto: as many levels as gmg can use (coarsest at least 4 cells deep) with gmg, enough for at least 4 coarse cells per process on a distributed mesh, else 0. |
-| `cells` | 32 |  | box, solcx, solkz, convection | Cells along each side of the unit box (convection: across the layer depth; round(width * cells) along it). |
+| `cells` | box: 32; solcx: 32; solkz: 32; convection: 32; convection3d: 16 |  | box, solcx, solkz, convection, convection3d | Cells along each side of the unit box (convection, convection3d: across the layer depth; round(width * cells) along it). |
+| `cells_x` | auto |  | convection3d | Cells along x. auto: round(length_x * cells). Multigrid needs cell counts that can be halved together (e.g. 16 x 8 x 16). |
+| `cells_y` | auto |  | convection3d | Cells along y. auto: round(length_y * cells). |
 | `grading` | 0 |  | convection | Clusters the rows of cells towards the top and bottom boundary layers: z = s - g sin(2 pi s) / (2 pi) for uniform s (0 <= g < 1; 0.5 halves the cell height at the boundaries). With refinements > 0 it applies to the coarsest mesh. |
 | `element` | p2p1 |  | box, solcx, solkz, kinematic_slab, convection, vk2008 | p2p1: Taylor-Hood triangles (box models: two per square); q2q1: Taylor-Hood quadrilaterals (kinematic_slab: gmsh recombines the triangulation into an all-quadrilateral mesh). Choices: p2p1, q2q1. |
+| `fine_size` | 5 | km | subduction_ic | Cell size in the refined region (around the trench, above fine_depth). |
+| `coarse_size` | 25 | km | subduction_ic | Largest cell size, far from the refined region. |
+| `fine_x_min` | auto | km | subduction_ic | Left end of the refined band in x. auto: 200 km left of the trench. |
+| `fine_x_max` | auto | km | subduction_ic | Right end of the refined band in x. auto: 800 km right of the trench. |
+| `fine_depth` | 400 | km | subduction_ic | Cells are fine_size thick above this depth. |
+| `grading_rate` | 0.1 |  | subduction_ic | Outside the refined region the cell size grows by this many km per km of distance (up to coarse_size). |
 | `partitioning` | auto |  | all | How the mesh is shared by MPI processes. distributed: a coarse mesh is built on process 0, partitioned by DMPlex and refined in parallel, so each process stores only its part. replicated: every process stores the whole mesh; assembly and solves are still parallel. auto: distributed on more than one process, replicated on one. Choices: auto, distributed, replicated. |
 
 ## `geometry`
@@ -44,6 +54,55 @@ Subduction-zone geometry. The slab is straight with dip atan(1/2) in a 400 km x 
 | `decoupling_depth` | 80 | km | kinematic_slab | The slab and wedge are decoupled above this depth. |
 | `coupling_ramp` | 2.5 | km | kinematic_slab | Width (in depth) of the linear ramp from decoupled to fully coupled. |
 | `inflow_outflow_depth` | auto | km | kinematic_slab | Depth on the wedge-side boundary where inflow turns to outflow (a temperature condition is applied above it). auto: 139 km for a constant-viscosity wedge, 154 km otherwise (the benchmark values). |
+
+## `domain`
+
+Size of the section and the mantle layers (model subduction_ic).
+
+| Parameter | Default | Units | Models | Description |
+|---|---|---|---|---|
+| `width` | 5000 | km | subduction_ic | Width of the section (x from 0 to width). |
+| `depth` | 2500 | km | subduction_ic | Depth of the section. |
+| `lower_mantle_depth` | 660 | km | subduction_ic | Top of the lower mantle (layer 1 below it, 0 above). |
+
+## `slab`
+
+Trench position and slab shape (model subduction_ic). The top surface of the subducting plate is one curve, flat up to the trench and then the slab top; the subducting plate's thermal profile follows it.
+
+| Parameter | Default | Units | Models | Description |
+|---|---|---|---|---|
+| `trench_position` | 2000 | km | subduction_ic | x of the trench. The subducting plate lies left of it and the slab dips to the right, under the overriding plate. |
+| `shape` | analytic |  | subduction_ic | analytic: a circular bend of bending_radius from horizontal to dip, then straight, length km along the slab. points: the slab top through the given points. Choices: analytic, points. |
+| `dip` | 45 | degrees | subduction_ic | Dip of the straight part of the slab (shape analytic). |
+| `bending_radius` | 250 | km | subduction_ic | Radius of the bend at the trench (0: a kink) (shape analytic). |
+| `length` | 500 | km | subduction_ic | Length of the slab top, along the slab, from the trench (shape analytic). |
+| `points` | (none) |  | subduction_ic | Slab top for shape points: a list of [distance right of the trench, depth] pairs in km, starting with [0, 0], e.g. [[0, 0], [100, 30], [300, 200]]. Straight segments join them. |
+| `top_warming` | 0 | K/km | subduction_ic | Temperature of the slab top rises by this much per km of depth (up to the mantle temperature), and the slab profile spans from it to the mantle temperature. 0: the slab top stays at the surface temperature. |
+
+## `plates`
+
+Plate ages (model subduction_ic).
+
+| Parameter | Default | Units | Models | Description |
+|---|---|---|---|---|
+| `subducting_age` | 55 | Myr | subduction_ic | Age of the subducting plate at the trench (and of the slab). |
+| `subducting_age_at_left` | none | Myr | subduction_ic | Age of the subducting plate at x = 0, varying linearly to subducting_age at the trench. none: the same age everywhere. |
+| `overriding_age` | 30 | Myr | subduction_ic | Age of the overriding plate. |
+
+## `weak_zone`
+
+Weak zones, written as a fraction A from 1 inside to 0 outside (model subduction_ic). A dynamic model turns A into a viscosity, e.g. eta = eta0 10^((1 - A) log10(eta_eff / eta0)).
+
+| Parameter | Default | Units | Models | Description |
+|---|---|---|---|---|
+| `interface` | True |  | subduction_ic | A weak zone above the slab top (the plate interface), from the trench down to depth. |
+| `thickness` | 25 | km | subduction_ic | Thickness of the interface weak zone, measured normal to the slab top. |
+| `depth` | 105 | km | subduction_ic | Deepest extent of the interface weak zone. |
+| `transition` | 2.5 | km | subduction_ic | Width of the smooth (tanh) edge of every weak zone; 0: sharp. |
+| `trailing_edge` | True |  | subduction_ic | A vertical weak layer through the subducting plate near its trailing edge, which frees the plate from the left side of the domain. |
+| `trailing_edge_position` | 500 | km | subduction_ic | x of the left side of the trailing-edge weak layer. |
+| `trailing_edge_width` | 25 | km | subduction_ic | Width of the trailing-edge weak layer. |
+| `trailing_edge_depth` | auto | km | subduction_ic | Depth of the trailing-edge weak layer. auto: thermal.plate_thickness. |
 
 ## `kinematics`
 
@@ -59,8 +118,13 @@ Thermal boundary conditions and material properties.
 
 | Parameter | Default | Units | Models | Description |
 |---|---|---|---|---|
-| `surface_temperature` | 0 | deg C | kinematic_slab | Surface temperature. |
-| `mantle_temperature` | 1350 | deg C | kinematic_slab | Mantle temperature. |
+| `surface_temperature` | 0 | deg C | kinematic_slab, subduction_ic | Surface temperature. |
+| `mantle_temperature` | kinematic_slab: 1350; subduction_ic: 1400 | deg C | kinematic_slab, subduction_ic | Mantle temperature (subduction_ic: at the surface, before the adiabat). |
+| `cooling_model` | plate |  | subduction_ic | Thermal profile of both plates: plate (plate model, base held at the mantle temperature at plate_thickness) or half_space. Choices: plate, half_space. |
+| `plate_thickness` | 125 | km | subduction_ic | Thickness of the plate model. |
+| `adiabat` | 0 | K/km | subduction_ic | Adiabatic gradient added to the temperature field. 0 (the default) for Boussinesq models, whose temperature is the nonadiabatic one, at most the mantle temperature; there the adiabat belongs in the flow law instead, as T + T_ad (Jadamec 2015 uses 0.3 K/km). A nonzero value is for models that carry the full temperature. |
+| `diffusivity` | 1e-06 | m^2/s | subduction_ic | Thermal diffusivity of the cooling profiles. |
+| `smoothing` | 0 | km | subduction_ic | Width (standard deviation) of a Gaussian smoothing of the plate and slab temperatures (the adiabat is kept exact). 0: none. |
 | `slab_age` | 100 | Myr | kinematic_slab | Age of the incoming plate (half-space cooling profile at the trench). |
 | `surface_heat_flow` | 0.065 | W/m^2 | kinematic_slab | Surface heat flow of the overriding plate (back-arc geotherm). |
 | `crust_conductivity` | 2.5 | W/m/K | kinematic_slab | Thermal conductivity of the crust. |
@@ -125,6 +189,26 @@ Thermal convection problem (model convection).
 | `perturbation_amplitude` | auto |  | convection | A. auto: 0.1 for boundary_layers, 0.01 for conductive. |
 | `reference` | none |  | convection | Compare with published results: blankenbach_1a ... blankenbach_2b (relative errors of Nu and Vrms against Blankenbach et al. 1989, Table 9); tosi2015_1 ... tosi2015_4 (each diagnostic against the mean, minimum and maximum of the ten codes in Tosi et al. 2015, Table 2); tosi2015_5a (the period and the extremes of Nu, Vrms, <T> and Phi/Ra over the last 4 cycles of the time series). Choices: none, blankenbach_1a, blankenbach_1b, blankenbach_1c, blankenbach_2a, blankenbach_2b, tosi2015_1, tosi2015_2, tosi2015_3, tosi2015_4, tosi2015_5a. |
 
+## `convection3d`
+
+Steady 3D convection problem (model convection3d).
+
+| Parameter | Default | Units | Models | Description |
+|---|---|---|---|---|
+| `rayleigh_number` | 30000 |  | convection3d | Ra. |
+| `length_x` | 1 |  | convection3d | Box length along x (the depth is 1). |
+| `length_y` | 1 |  | convection3d | Box length along y. |
+| `viscosity_contrast` | 1 |  | convection3d | r = eta(T=0) / eta(T=1) for the temperature-dependent law of Busse et al. (1994) case 2, eta = exp[Q/(T + G) - Q/(0.5 + G)], Q = 225/ln r - 0.25 ln r, G = 15/ln r - 0.5 (eta = 1 at T = 0.5). 1: constant viscosity. |
+| `top_bottom` | rigid |  | convection3d | Velocity condition at the top and bottom: rigid (no slip, as in Busse et al. 1994) or free_slip. The sides are always free slip. Choices: rigid, free_slip. |
+| `perturbation_amplitude` | 0.05 |  | convection3d | A in the initial T = 1 - z + A (cos(pi x / length_x) + cos(pi y / length_y)) sin(pi z): an upwelling at (0, 0). |
+| `perturbation` | xy |  | convection3d | xy: the perturbation above (Busse et al. 1994); x: only the cos(pi x / length_x) term, which grows into rolls along y (two-dimensional convection in a 3D box, as in the 3D Blankenbach case of the GAUZZ paper). Choices: xy, x. |
+| `perturbation_y_weight` | 1 |  | convection3d | Factor on the cos(pi y / length_y) term of the xy perturbation. Busse case 1a has a second steady state, with a downwelling at (0, length_y), which 2 reaches; 1 gives the standard one. |
+| `tolerance` | 1e-06 |  | convection3d | Stop when the largest change of T in a Picard iteration is below this. |
+| `max_iterations` | 200 |  | convection3d | Most Picard iterations. |
+| `anderson_depth` | 5 |  | convection3d | Previous iterates used by Anderson acceleration (0: plain Picard with relaxation). |
+| `relaxation` | 0.6 |  | convection3d | Mixing (damping) factor of the Anderson / Picard update. |
+| `reference` | none |  | convection3d | Compare with published results: busse_1a, busse_2 (Busse et al. 1994 standard values of Nu, Vrms, w, T and the surface heat flux Q at the corners, with their uncertainties, as tabulated by Kameyama et al. 2005); blankenbach_1a (Nu and Vrms of Blankenbach et al. 1989 case 1a, for rolls in a box with free slip everywhere). Choices: none, busse_1a, busse_2, blankenbach_1a. |
+
 ## `time`
 
 Time stepping (model convection).
@@ -182,6 +266,7 @@ Output files.
 | `directory` | output |  | all | Directory for all output files (created if missing). |
 | `format` | xdmf |  | all | Field output: xdmf (XDMF + HDF5, needs h5py), vtu (VTK XML, no extra dependency) or none. Diagnostics (JSON) and the resolved input are always written. Choices: xdmf, vtu, none. |
 | `snapshot_every` | 0 |  | convection | Also write the fields every this many time steps, with a time-series index (<name>_series.xdmf, or .pvd for vtu) that ParaView opens as one animation. 0: final state only. |
+| `plot` | True |  | subduction_ic | Also write a check plot, <name>_initial_condition.png. |
 
 ## Rheology laws
 

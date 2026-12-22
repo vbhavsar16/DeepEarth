@@ -5,6 +5,25 @@ MINOR release adds features without breaking input files, and a MAJOR release
 may change them (listed here under "Breaking").  The version is set in
 `deepearth/__init__.py`.
 
+## Unreleased
+
+- Faster default solver for the box models (`box`, `solcx`, `solkz`): with `velocity_preconditioner: auto`
+  they now give the solver their nested meshes, so it uses geometric multigrid from 30k unknowns instead of
+  MUMPS up to 200k per process (SolCx at 592k unknowns on 4 processes: 14 s -> 3.7 s).
+- `convection3d.perturbation_y_weight`: reaches the second steady state of Busse case 1a.
+- New model `subduction_ic` (template `subduction_ic`): the initial-condition builder for dynamic
+  subduction models. Plate-model or half-space temperatures bent into an analytic or point-defined slab,
+  plate-interface and trailing-edge weak zones, mantle layers, a graded tensor-product mesh, Gaussian
+  smoothing, XDMF/HDF5 output and a check plot. See docs/initial_conditions.md.
+- 3D: Q2-Q1 hexahedra on rectilinear boxes (`deepearth.hex`), 3D Stokes with geometric multigrid
+  (`deepearth.stokes3d`), and the new model `convection3d` (templates `busse_1a`, `busse_2`): steady 3D
+  convection by Anderson-accelerated Picard iteration, with the Busse et al. (1994) benchmark
+  diagnostics. 3D fields are written as linear hexahedra (each Q2 cell split in eight) for ParaView.
+  Template `blankenbach_3d`: Blankenbach case 1a rolls in a 1 x 0.4 x 1 box (the 3D case of the GAUZZ paper).
+- MPI for 3D boxes (`deepearth.hexdist`): block partition, owner-computes assembly, distributed multigrid.
+- Fixed: `OwnedRows.to_local` could hang on several processes when one process's local numbering equalled
+  the global one.
+
 ## 1.0.0 (2026-12-19)
 
 First public release, archived on Zenodo

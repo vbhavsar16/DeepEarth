@@ -1,0 +1,19 @@
+np=1 res=5  Assembly done 0.02s  Initial solve done 0.04s (7 GMRES its)  ✓ Converged at iter 7 (‖qk‖_M < 1e-09)  Loop 0.10s │ Total 0.18s 
+np=1 res=5  Assembly done 0.02s  Initial solve done 0.04s (7 GMRES its)  ✓ Converged at iter 7 (‖qk‖_M < 1e-09)  Loop 0.10s │ Total 0.17s 
+np=1 res=6  Assembly done 0.07s  Initial solve done 0.20s (7 GMRES its)  ✓ Converged at iter 6 (‖qk‖_M < 1e-09)  Loop 0.60s │ Total 0.91s 
+np=1 res=6  Assembly done 0.07s  Initial solve done 0.19s (7 GMRES its)  ✓ Converged at iter 6 (‖qk‖_M < 1e-09)  Loop 0.54s │ Total 0.84s 
+np=1 res=7  Assembly done 0.33s  Initial solve done 1.04s (8 GMRES its)  ✓ Converged at iter 6 (‖qk‖_M < 1e-09)  Loop 2.97s │ Total 4.50s 
+np=1 res=7  Assembly done 0.23s  Initial solve done 0.95s (8 GMRES its)  ✓ Converged at iter 6 (‖qk‖_M < 1e-09)  Loop 2.89s │ Total 4.19s 
+np=1 res=8  Assembly done 0.89s  Initial solve done 4.19s (8 GMRES its)  ✓ Converged at iter 5 (‖qk‖_M < 1e-09)  Loop 12.31s │ Total 17.88s 
+np=1 res=8  Assembly done 0.95s  Initial solve done 4.90s (8 GMRES its)  ✓ Converged at iter 5 (‖qk‖_M < 1e-09)  Loop 13.18s │ Total 19.51s 
+np=1 res=9  Assembly done 4.69s  Initial solve done 21.20s (9 GMRES its)  ✓ Converged at iter 4 (‖qk‖_M < 1e-09)  Loop 48.05s │ Total 76.25s 
+np=1 res=9  Assembly done 3.69s  Initial solve done 18.27s (9 GMRES its)  ✓ Converged at iter 4 (‖qk‖_M < 1e-09)  Loop 46.13s │ Total 70.12s 
+np=4 res=7  Assembly done 0.10s  Initial solve done 0.28s (8 GMRES its)  ✓ Converged at iter 6 (‖qk‖_M < 1e-09)  Loop 0.69s │ Total 1.19s 
+np=4 res=7  Assembly done 0.09s  Initial solve done 0.26s (8 GMRES its)  ✓ Converged at iter 6 (‖qk‖_M < 1e-09)  Loop 0.68s │ Total 1.11s 
+np=4 res=8  Assembly done 0.37s  Initial solve done 1.26s (8 GMRES its)  ✓ Converged at iter 5 (‖qk‖_M < 1e-09)  Loop 3.29s │ Total 5.17s 
+np=4 res=8  Assembly done 0.35s  Initial solve done 1.37s (8 GMRES its)  ✓ Converged at iter 5 (‖qk‖_M < 1e-09)  Loop 3.80s │ Total 5.79s 
+np=4 res=9  Assembly done 1.38s  Initial solve done 5.81s (8 GMRES its)  ✓ Converged at iter 4 (‖qk‖_M < 1e-09)  Loop 13.03s │ Total 21.21s 
+np=4 res=9  Assembly done 1.36s  Initial solve done 5.62s (8 GMRES its)  ✓ Converged at iter 4 (‖qk‖_M < 1e-09)  Loop 13.19s │ Total 21.19s 
+np=4 res=10  Assembly done 5.15s 
+np=4 res=10  Assembly done 5.83s 
+ALLDONE

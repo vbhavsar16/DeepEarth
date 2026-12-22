@@ -1,0 +1,32 @@
+# Full input of run 'blankenbach_3d_20_np4', defaults filled in (deepearth 1.0.0, 2026-12-20T09:39:41+00:00). Rerun with: deepearth run /tmp/gz/de3d/blankenbach_3d_20_np4_input.yaml
+model: convection3d
+name: blankenbach_3d_20_np4
+mesh:
+  cells: 20
+  cells_x: 20
+  cells_y: 8
+  partitioning: auto
+convection3d:
+  rayleigh_number: 10000.0
+  length_x: 1.0
+  length_y: 0.4
+  viscosity_contrast: 1.0
+  top_bottom: free_slip
+  perturbation: x
+  perturbation_amplitude: 0.02
+  reference: blankenbach_1a
+  perturbation_y_weight: 1.0
+  tolerance: 1.0e-06
+  max_iterations: 200
+  anderson_depth: 5
+  relaxation: 0.6
+solver:
+  stokes: auto
+  krylov: fgmres
+  velocity_preconditioner: auto
+  schur_preconditioner: auto
+  linear_rtol: auto
+  petsc_options: {}
+output:
+  directory: /tmp/gz/de3d
+  format: none

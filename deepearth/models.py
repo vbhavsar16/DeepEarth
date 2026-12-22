@@ -253,16 +253,20 @@ def _parallel_stokes(c, eta_fn, f_fn, dist=None):
     from .parallel import ParallelStokesProblem
     s = c['solver']
     gmg = s['velocity_preconditioner'] == 'gmg'
+    # auto: the box meshes are nested, so give the solver the hierarchy whenever there is one
+    # (it then picks GMG over MUMPS from 30k unknowns, see solvers.choose)
+    auto = s['velocity_preconditioner'] == 'auto'
     dev = None if s['device'] == 'cpu' else s['device']
     if dist is not None:
         if gmg and not dist.levels:
             raise params.InputError(['solver.velocity_preconditioner: gmg needs mesh.cells divisible by 2 '
                                      'with at least 2 cells per side on the coarsest level'], 'run')
         m = dist.mesh
-        st = ParallelStokesProblem(dist, hierarchy=dist.levels if gmg else None, device=dev,
-                                   assembly=s['assembly'])
+        st = ParallelStokesProblem(dist, hierarchy=dist.levels if (gmg or auto) and dist.levels else None,
+                                   device=dev, assembly=s['assembly'])
     else:
-        m, H = _box_mesh(c, gmg)
+        n = c['mesh']['cells']
+        m, H = _box_mesh(c, gmg or (auto and n % 2 == 0 and n // 2 >= 4))
         st = ParallelStokesProblem(m, hierarchy=H, device=dev, assembly=s['assembly'])
     _free_slip(st, m)
     X, Z = m.xq[..., 0], m.xq[..., 1]
@@ -596,8 +600,82 @@ def _convection_grids(box, x, law, dist):
                  {'viscosity': _cell_mean(m, eta)}, owned_cells=None if dist is None else dist.owned_cell)]
 
 
+def run_subduction_ic(c, verbose=True):
+    """Build (and plot) the initial state of a dynamic subduction model; no flow solve."""
+    import os
+    from . import initial_condition as ic
+    from petsc4py import PETSc
+    mesh, gx, gz, f, surface = ic.build(c)
+    A = f['weak_zone']
+    hx, hz = np.diff(gx), np.diff(gz)
+    diag = {'cells_x': len(hx), 'cells_depth': len(hz), 'nodes': int(mesh.nn),
+            'min_cell_size_km': float(min(hx.min(), hz.min())), 'max_cell_size_km': float(max(hx.max(), hz.max())),
+            'temperature_min': float(f['temperature'].min()), 'temperature_max': float(f['temperature'].max()),
+            'slab_tip_x_km': float(surface.tip[0]), 'slab_tip_depth_km': float(surface.tip[1]),
+            'weak_zone_area_km2': float(mesh.integrate(mesh.at_quad(A)))}
+    if verbose:
+        print(f"subduction_ic: {len(hx)} x {len(hz)} cells ({mesh.nn} nodes), cell size "
+              f"{diag['min_cell_size_km']:.3g}-{diag['max_cell_size_km']:.3g} km; slab tip at "
+              f"{surface.tip[1]:.1f} km depth")
+    if c['output']['plot'] and PETSc.COMM_WORLD.getRank() == 0:
+        d = c['output']['directory']
+        os.makedirs(d, exist_ok=True)
+        diag['plot'] = ic.plot(os.path.join(d, f"{c['name'] or c['model']}_initial_condition.png"),
+                               c, mesh, gx, gz, f, surface)
+    g = Grid('domain', mesh, f, depth_down=True)
+    return Result([g], diag)
+
+
+def run_convection3d(c, verbose=True):
+    """Steady 3D convection in a box (Q2-Q1 hexahedra); Busse et al. (1994) diagnostics."""
+    from . import convection3d as c3
+    p, mc = c['convection3d'], c['mesh']
+    a, b = p['length_x'], p['length_y']
+    nz = mc['cells']
+    nx = max(1, round(a * nz)) if mc['cells_x'] == 'auto' else mc['cells_x']
+    ny = max(1, round(b * nz)) if mc['cells_y'] == 'auto' else mc['cells_y']
+    kw = solver_kw(c)
+    rtol = kw.pop('rtol', 1e-9)
+    if kw.get('velocity_pc') == 'auto':
+        kw.pop('velocity_pc')
+    m, u, pr, T, info, heat = c3.steady_convection(
+        (nx, ny, nz), p['rayleigh_number'], a, b, c3.busse_viscosity(p['viscosity_contrast']),
+        rigid=p['top_bottom'] == 'rigid', amplitude=p['perturbation_amplitude'], relax=p['relaxation'],
+        tol=p['tolerance'], max_it=p['max_iterations'], solver=c['solver']['stokes'], verbose=verbose,
+        depth=p['anderson_depth'], rtol=rtol, stokes_kw=kw, perturbation=p['perturbation'],
+        y_weight=p['perturbation_y_weight'])
+    diag = {'cells': [nx, ny, nz], **info}
+    diag.update(c3.diagnostics(m, u, T, heat, a, b))
+    ref = p['reference']
+    if ref != 'none':
+        r = c3.REFERENCES[ref]
+        diag['reference'] = {k: {'value': diag[k], 'published': v, 'uncertainty': e,
+                                 'relative_difference': abs(diag[k] - v) / abs(v)}
+                             for k, (v, e) in r['ref'].items()}
+        for key, want in (('rayleigh_number', r['Ra']), ('length_x', r['a']), ('length_y', r['b']),
+                          ('viscosity_contrast', r['r_eta'])):
+            if want is not None and abs(p[key] - want) > 1e-9 * abs(want):
+                diag['reference_warning'] = (f'convection3d.{key} = {p[key]:g} differs from the {ref} '
+                                             f'setup ({want:g})')
+        if (p['top_bottom'] == 'rigid') != r['rigid']:
+            diag['reference_warning'] = f"{ref} has {'rigid' if r['rigid'] else 'free-slip'} top and bottom"
+    if verbose:
+        print(f"convection3d: {nx} x {ny} x {nz} cells, {info['unknowns_stokes']} Stokes unknowns, "
+              f"{info['picard_iterations']} Picard iterations, Nu {diag['Nu']:.5f}, Vrms {diag['Vrms']:.4f}")
+        for k, d in diag.get('reference', {}).items():
+            print(f"  {k:>11s} {d['value']:11.5f}  published {d['published']:10.5f} +- {d['uncertainty']:<7g}"
+                  f" rel. difference {d['relative_difference']:.2e}")
+        if 'reference_warning' in diag:
+            print('  warning:', diag['reference_warning'])
+    vis = m.vis_mesh()
+    fields = {'velocity': u, 'temperature': T, 'pressure': m.vertex_to_nodes(pr)}
+    owned = None if m.layout.size == 1 else np.repeat(m.own_cell, 8)      # distributed: each process its block
+    return Result([Grid('box', vis, fields, owned_cells=owned)], diag)
+
+
 RUNNERS = {'kinematic_slab': run_kinematic_slab, 'box': run_box, 'solcx': run_solcx, 'solkz': run_solkz,
-           'convection': run_convection, 'vk2008': run_vk2008}
+           'convection': run_convection, 'vk2008': run_vk2008, 'subduction_ic': run_subduction_ic,
+           'convection3d': run_convection3d}
 
 
 def run(cfg, verbose=True, argv=None):

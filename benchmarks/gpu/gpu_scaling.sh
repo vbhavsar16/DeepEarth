@@ -21,7 +21,10 @@ export MPLBACKEND=Agg     # Colab sets an inline backend the env's matplotlib do
 PY=${PY:-python}; SW=$root/benchmarks/common/deepearth_sweep.py
 DEVICE=${DEVICE:-cuda}; NS=${NS:-64,128,256,512}; OUT=${OUT:-gpu_results}
 NS_MPI=${NS_MPI:-$NS}     # sizes for the all-cores MPI run (Colab: its 12 GB RAM holds 512 for one process only)
-NP=${NP:-$(nproc)}; CASES=${CASES:-iso tdep solcx}
+NP=${NP:-$(OMP_NUM_THREADS= nproc)}; CASES=${CASES:-iso tdep solcx}   # GNU nproc obeys OMP_NUM_THREADS
+# STEPS picks parts of the sweep (e.g. STEPS=cpun to redo only the all-cores MPI runs)
+STEPS=${STEPS:-cpu1 cpun gmg host gamg logs}
+want() { case " $STEPS " in *" $1 "*) return 0 ;; esac; return 1; }
 mkdir -p $OUT; J=$OUT/gpu_scaling.jsonl
 # Runs already in $J are skipped, so a sweep that stopped (a lost Colab runtime)
 # carries on where it was; delete $OUT to start over.
@@ -29,14 +32,15 @@ touch $J; [ -n "$(tail -c1 $J)" ] && echo >> $J    # a line cut off by a crash e
 [ -n "${DEEPEARTH_SOLCX_LIB:-}" ] || CASES=${CASES/solcx/}
 for c in $CASES; do
   common="$c $NS element=p2 velocity_pc=gmg solver=iterative repeat=2 skip=$J"
-  echo "== $c cpu np=1"; $PY $SW $common | tee -a $J
-  if [ "$NP" -gt 1 ]; then
+  want cpu1 && { echo "== $c cpu np=1"; $PY $SW $common | tee -a $J; }
+  if [ "$NP" -gt 1 ] && want cpun; then
     echo "== $c cpu np=$NP"; mpirun --allow-run-as-root --oversubscribe -np $NP $PY $SW ${common/$NS/$NS_MPI} | tee -a $J
   fi
-  echo "== $c $DEVICE gmg"; $PY $SW $common device=$DEVICE schur_pc=jacobi | tee -a $J
-  echo "== $c $DEVICE gmg, CPU assembly"; $PY $SW $common device=$DEVICE schur_pc=jacobi assembly=host | tee -a $J
-  echo "== $c $DEVICE gamg"; $PY $SW ${common/velocity_pc=gmg/velocity_pc=gamg} device=$DEVICE schur_pc=jacobi | tee -a $J
+  want gmg && { echo "== $c $DEVICE gmg"; $PY $SW $common device=$DEVICE schur_pc=jacobi | tee -a $J; }
+  want host && { echo "== $c $DEVICE gmg, CPU assembly"; $PY $SW $common device=$DEVICE schur_pc=jacobi assembly=host | tee -a $J; }
+  want gamg && { echo "== $c $DEVICE gamg"; $PY $SW ${common/velocity_pc=gmg/velocity_pc=gamg} device=$DEVICE schur_pc=jacobi | tee -a $J; }
 done
+want logs || { echo "results in $J"; exit 0; }
 # one -log_view per device at the largest size, for the GPU/CPU copy counts
 n=${NS##*,}
 logged() { grep -q "Performance Summary" "$1" 2>/dev/null; }

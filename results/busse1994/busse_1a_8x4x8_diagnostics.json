@@ -1,0 +1,143 @@
+{
+ "diagnostics": {
+  "cells": [
+   8,
+   4,
+   8
+  ],
+  "picard_iterations": 24,
+  "last_change": 2.5828438698916045e-07,
+  "converged": true,
+  "wall_time_s": 15.087980852999863,
+  "unknowns_stokes": 8208,
+  "unknowns_heat": 2601,
+  "multigrid_levels": 2,
+  "processes": 1,
+  "process_grid": [
+   1,
+   1,
+   1
+  ],
+  "stokes_iterations_max": 26,
+  "Nu": 3.4957945514722124,
+  "Vrms": 40.63390775347374,
+  "w(0,0,0.5)": 114.09973656286928,
+  "T(0,0,0.5)": 0.7955841215629962,
+  "w(0,b,0.5)": 41.37092226904508,
+  "T(0,b,0.5)": 0.6202071532901354,
+  "w(a,b,0.5)": -114.09973761805084,
+  "T(a,b,0.5)": 0.20441586337385872,
+  "Q(0,0)": 7.429868182386283,
+  "Q(a,0)": 1.546158629006847,
+  "Q(0,b)": 3.3683817579787245,
+  "Q(a,b)": 0.7559464610509582,
+  "reference": {
+   "Nu": {
+    "value": 3.4957945514722124,
+    "published": 3.5374,
+    "uncertainty": 0.0005,
+    "relative_difference": 0.011761590017466917
+   },
+   "Vrms": {
+    "value": 40.63390775347374,
+    "published": 40.999,
+    "uncertainty": 0.004,
+    "relative_difference": 0.008904906132497368
+   },
+   "w(0,0,0.5)": {
+    "value": 114.09973656286928,
+    "published": 116.625,
+    "uncertainty": 0.03,
+    "relative_difference": 0.021652848335525984
+   },
+   "w(0,b,0.5)": {
+    "value": 41.37092226904508,
+    "published": 40.5,
+    "uncertainty": 0.03,
+    "relative_difference": 0.02150425355666868
+   },
+   "T(0,0,0.5)": {
+    "value": 0.7955841215629962,
+    "published": 0.8013,
+    "uncertainty": 5e-05,
+    "relative_difference": 0.00713325650443508
+   },
+   "T(0,b,0.5)": {
+    "value": 0.6202071532901354,
+    "published": 0.61876,
+    "uncertainty": 5e-05,
+    "relative_difference": 0.002338795801498885
+   },
+   "Q(0,0)": {
+    "value": 7.429868182386283,
+    "published": 6.7127,
+    "uncertainty": 0.05,
+    "relative_difference": 0.10683751432155213
+   },
+   "Q(a,0)": {
+    "value": 1.546158629006847,
+    "published": 1.508,
+    "uncertainty": 0.05,
+    "relative_difference": 0.025304130641145204
+   },
+   "Q(0,b)": {
+    "value": 3.3683817579787245,
+    "published": 3.174,
+    "uncertainty": 0.05,
+    "relative_difference": 0.06124188972234549
+   },
+   "Q(a,b)": {
+    "value": 0.7559464610509582,
+    "published": 0.714,
+    "uncertainty": 0.05,
+    "relative_difference": 0.05874854488929724
+   }
+  }
+ },
+ "provenance": {
+  "deepearth_version": "1.0.0",
+  "deepearth_git_commit": "c9f22a0cac0202296d8d852590b09622b5f0f889",
+  "petsc_version": "3.19.6",
+  "python_version": "3.12.3",
+  "numpy_version": "1.26.4",
+  "processes": 1,
+  "created_utc": "2026-12-19T10:57:36+00:00",
+  "command": "deepearth run /tmp/busse_wt/benchmarks/busse/../../deepearth/templates/busse_1a.yaml -q -s name=busse_1a_8x4x8 -s mesh.cells=8 -s mesh.cells_x=8 -s mesh.cells_y=4 -s output.directory=/home/user/subduction-all-around/results/busse1994 -s output.format=none",
+  "input": {
+   "model": "convection3d",
+   "name": "busse_1a_8x4x8",
+   "mesh": {
+    "cells": 8,
+    "cells_x": 8,
+    "cells_y": 4,
+    "partitioning": "auto"
+   },
+   "convection3d": {
+    "rayleigh_number": 30000.0,
+    "length_x": 1.0079,
+    "length_y": 0.6283,
+    "viscosity_contrast": 1.0,
+    "top_bottom": "rigid",
+    "reference": "busse_1a",
+    "perturbation_amplitude": 0.05,
+    "perturbation": "xy",
+    "tolerance": 1e-06,
+    "max_iterations": 200,
+    "anderson_depth": 5,
+    "relaxation": 0.6
+   },
+   "solver": {
+    "stokes": "auto",
+    "krylov": "fgmres",
+    "velocity_preconditioner": "auto",
+    "schur_preconditioner": "auto",
+    "linear_rtol": "auto",
+    "petsc_options": {}
+   },
+   "output": {
+    "directory": "/home/user/subduction-all-around/results/busse1994",
+    "format": "none"
+   }
+  }
+ }
+}
