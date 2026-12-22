@@ -9,12 +9,12 @@ Every release is archived on Zenodo with its own DOI. Cite the version you
 used (`deepearth --version`, or `deepearth.__version__`):
 
 - Bhavsar, V. (2026). DeepEarth: PETSc-based modelling of subduction zones
-  and mantle convection (version 1.0.0) [software]. Zenodo.
-  <https://doi.org/10.5281/zenodo.25403093>
+  and mantle convection (version 1.1.0) [software]. Zenodo.
+  <https://doi.org/10.5281/zenodo.25403092>
 
-To refer to DeepEarth in general rather than to one version, use the
-"all versions" DOI, which always resolves to the latest release:
-<https://doi.org/10.5281/zenodo.25403092>.
+That DOI covers all versions and always resolves to the latest release. The
+Zenodo page lists the DOI of each version, for example
+<https://doi.org/10.5281/zenodo.25403093> for version 1.0.0.
 
 DeepEarth builds on earlier work; please cite it too where relevant:
 

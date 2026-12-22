@@ -5,7 +5,10 @@ MINOR release adds features without breaking input files, and a MAJOR release
 may change them (listed here under "Breaking").  The version is set in
 `deepearth/__init__.py`.
 
-## Unreleased
+## 1.1.0 (2026-12-22)
+
+Archived on Zenodo; <https://doi.org/10.5281/zenodo.25403092> always leads to the latest version. Input files for 1.0.0 run
+unchanged.
 
 - Comparison with ASPECT and CitcomCU rerun for all three codes on one machine (Dec 22 2026): on one core and at equal
   accuracy DeepEarth is 1.3-3.7x faster than ASPECT with variable viscosity and 2.9-8.2x with the power law. See docs/code_comparison.md.

@@ -9,7 +9,7 @@ use (cached in `~/.cache/deepearth`); without one it falls back to numpy.
 
 :::{note}
 The image is published for every release (`:latest`, or a version such as
-`:1.0.0`). To build it yourself instead, for example from an unreleased
+`:1.1.0`). To build it yourself instead, for example from an unreleased
 commit, use the local name `deepearth` in place of
 `ghcr.io/vbhavsar16/deepearth:latest` in the commands below:
 
