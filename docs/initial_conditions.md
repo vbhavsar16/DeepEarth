@@ -32,10 +32,12 @@ The section is Cartesian: x (km) along the surface, depth (km) down. The subduct
   as in Boussinesq models such as those of Jadamec (2015), where the adiabat (0.3 K/km there) is added only
   inside the flow law, as T + T_ad. `thermal.adiabat` adds it to the field instead, for models that carry
   the full temperature.
-- **Weak zones.** A fraction `weak_zone` from 1 inside to 0 outside, with a smooth (tanh) edge of width
-  `weak_zone.transition`: a layer of `thickness` above the slab top from the trench down to `depth` (the
-  plate interface), and a vertical layer through the subducting plate near its trailing edge, which frees
-  the plate from the side of the domain. A dynamic model turns it into a viscosity, for example
+- **Weak zones.** A fraction `weak_zone` (A) that is 1 on the middle line of a zone and falls to 0 away from it. The
+  plate interface is a band of uniform `thickness` along the slab top, from the surface to `depth`, with a rounded lower end;
+  `placement: above` puts it on top of the slab instead. A vertical layer at the trailing edge of the subducting plate frees the
+  plate from the side of the domain. It lies against the left wall (`trailing_edge_position: 0`), where it is weakest,
+  as in Jadamec (2015) and Bhavsar et al. (2025). `weak_zone.profile` sets how A falls with the distance: `sigma` (default,
+  Jadamec et al. 2012), `gaussian` or `plateau`. A dynamic model turns A into a viscosity, for example
   eta = eta0 10^((1 - A) log10(eta_eff / eta0)).
 - **Layers.** `layer` is 0 in the upper mantle and 1 below `domain.lower_mantle_depth`.
 - **Mesh.** A tensor-product mesh of Q2 cells, `mesh.fine_size` around the trench and above

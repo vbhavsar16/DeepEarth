@@ -195,6 +195,54 @@ def _step(s, w):
     return 0.5 * (1.0 + np.tanh(s / w))
 
 
+def weakening(dist, half, wz):
+    """Weak-zone fraction A at the distance ``dist`` from the middle line of a zone of half-width ``half``
+    (weak_zone.profile): 1 on the line, 0 far from it."""
+    if wz['profile'] == 'sigma':
+        x = np.minimum(dist / half, 1.0)
+        return 1.0 - x ** 2 * (3.0 - 2.0 * x)
+    if wz['profile'] == 'gaussian':
+        A = np.exp(-0.5 * (np.maximum(dist - half, 0.0) / half) ** 2)
+        return np.where(A < 1e-6, 0.0, A)
+    return _step(half - dist, wz['transition'])
+
+
+def _distance(x, d, line):
+    """Distance of the points (x, d) from the polyline ``line`` (n, 2)."""
+    from scipy.spatial import cKDTree
+    P = np.column_stack([x, d])
+    a, t = line[:-1], np.diff(line, axis=0)
+    L2 = (t ** 2).sum(1)
+    k = cKDTree(line).query(P)[1]
+    best = np.full(len(P), np.inf)
+    for j in (np.maximum(k - 1, 0), np.minimum(k, len(a) - 1)):
+        s = np.clip(((P - a[j]) * t[j]).sum(1) / L2[j], 0.0, 1.0)
+        best = np.minimum(best, np.hypot(*(P - a[j] - s[:, None] * t[j]).T))
+    return best
+
+
+def interface_line(c, surface):
+    """Middle line of the plate-interface weak zone: the slab top from the trench down to weak_zone.depth
+    (placement above: moved up by half the thickness)."""
+    wz, v = c['weak_zone'], surface.v[surface.ell >= -1e-9]
+    n = int(np.searchsorted(v[:, 1], min(wz['depth'], v[-1, 1] * (1 - 1e-12))))        # the depth grows along v
+    f = (min(wz['depth'], v[-1, 1]) - v[n - 1, 1]) / (v[n, 1] - v[n - 1, 1])
+    v = np.vstack([v[:n], v[n - 1] + f * (v[n] - v[n - 1])])
+    if wz['placement'] == 'above':
+        t = np.gradient(v, axis=0)
+        t /= np.hypot(*t.T)[:, None]
+        v = v + 0.5 * wz['thickness'] * np.column_stack([t[:, 1], -t[:, 0]])
+    return v
+
+
+def trailing_edge(c, x, d):
+    """Weak-zone fraction of the vertical layer at the trailing edge of the subducting plate."""
+    wz = _resolve(c)
+    x0, w = wz['trailing_edge_position'], wz['trailing_edge_width']
+    mid, half = (0.0, w) if x0 == 0.0 else (x0 + 0.5 * w, 0.5 * w)                    # at the wall: half a zone
+    return weakening(np.hypot(x - mid, np.maximum(d - wz['trailing_edge_depth'], 0.0)), half, wz)
+
+
 def _resolve(c):
     """Fill the 'auto' values that depend on other parameters."""
     wz = dict(c['weak_zone'])
@@ -232,13 +280,10 @@ def fields_at(c, x, d, surface=None):
     T += g * d
 
     A = np.zeros(len(x))
-    w = wz['transition']
     if wz['interface']:
-        A = np.maximum(A, _step(n + wz['thickness'], w) * _step(-n, w) * _step(wz['depth'] - d, w)
-                       * _step(ell, w) * (~beyond))
+        A = weakening(_distance(x, d, interface_line(c, surface)), 0.5 * wz['thickness'], wz)
     if wz['trailing_edge']:
-        xt, wt = wz['trailing_edge_position'], wz['trailing_edge_width']
-        A = np.maximum(A, _step(x - xt, w) * _step(xt + wt - x, w) * _step(wz['trailing_edge_depth'] - d, w))
+        A = np.maximum(A, trailing_edge(c, x, d))
     layer = (d >= dom['lower_mantle_depth']).astype(np.int64)
     return T, A, layer
 
@@ -275,13 +320,14 @@ def fields_on_grid(c, xs, zs):
 # ---------------------------------------------------------------------------
 # Mesh
 
-def graded_coords(length, fine, coarse, lo, hi, rate):
+def graded_coords(length, fine, coarse, lo, hi, rate, more=()):
     """Node coordinates on [0, length]: spacing ``fine`` inside [lo, hi],
-    growing by ``rate`` km per km of distance outside it, at most ``coarse``."""
+    growing by ``rate`` km per km of distance outside it, at most ``coarse``.
+    ``more``: further refined intervals (fine, lo, hi)."""
+    bands = ((fine, lo, hi),) + tuple(more)
     xs, x = [0.0], 0.0
     while x < length - 1e-9:
-        dist = max(lo - x, x - hi, 0.0)
-        h = min(coarse, fine + rate * dist)
+        h = min([coarse] + [f + rate * max(a - x, x - b, 0.0) for f, a, b in bands])
         x += h
         xs.append(x)
     xs = np.asarray(xs)
@@ -294,7 +340,12 @@ def mesh_coords(c):
     m, dom, tr = c['mesh'], c['domain'], c['slab']['trench_position']
     lo = tr - 200.0 if m['fine_x_min'] == 'auto' else m['fine_x_min']
     hi = tr + 800.0 if m['fine_x_max'] == 'auto' else m['fine_x_max']
-    gx = graded_coords(dom['width'], m['fine_size'], m['coarse_size'], lo, hi, m['grading_rate'])
+    wz, more = c['weak_zone'], ()
+    if wz['trailing_edge']:                 # a thin weak layer inside one large cell would hold the plate back
+        x0, w = wz['trailing_edge_position'], wz['trailing_edge_width']
+        h = w / 5.0 if m['trailing_edge_size'] == 'auto' else m['trailing_edge_size']
+        more = ((h, x0, x0 + w),)
+    gx = graded_coords(dom['width'], m['fine_size'], m['coarse_size'], lo, hi, m['grading_rate'], more)
     gz = graded_coords(dom['depth'], m['fine_size'], m['coarse_size'], 0.0, m['fine_depth'], m['grading_rate'])
     return gx, gz
 
@@ -315,54 +366,69 @@ def _nearest(grid, v):
     return np.where(np.abs(grid[i - 1] - v) <= np.abs(grid[i] - v), i - 1, i)
 
 
+def halve(g):
+    """The grid with the midpoint of every cell added."""
+    out = np.empty(2 * len(g) - 1)
+    out[0::2], out[1::2] = g, 0.5 * (g[:-1] + g[1:])
+    return out
+
+
+def fields_on_mesh(c, mesh, gx, gz):
+    """The fields on the nodes of the Q2 mesh of the grid gx x gz."""
+    # every Q2 node is a point of the grid refined once (vertices, midpoints, centres)
+    xs, zs = halve(gx), halve(gz)
+    T, A, layer = fields_on_grid(c, xs, zs)
+    i, j = _nearest(xs, mesh.x[:, 0]), _nearest(zs, mesh.x[:, 1])
+    return {'temperature': T[i, j], 'weak_zone': A[i, j], 'layer': layer[i, j]}
+
+
 def build(c):
     """Mesh and fields for a validated subduction_ic configuration:
     (mesh, gx, gz, fields dict on the mesh nodes, surface)."""
     gx, gz = mesh_coords(c)
     mesh = tensor_quad_mesh(gx, gz)
-    # every Q2 node is a point of the grid refined once (vertices, midpoints, centres)
-    xs = np.empty(2 * len(gx) - 1)
-    xs[0::2], xs[1::2] = gx, 0.5 * (gx[:-1] + gx[1:])
-    zs = np.empty(2 * len(gz) - 1)
-    zs[0::2], zs[1::2] = gz, 0.5 * (gz[:-1] + gz[1:])
-    T, A, layer = fields_on_grid(c, xs, zs)
-    i, j = _nearest(xs, mesh.x[:, 0]), _nearest(zs, mesh.x[:, 1])
-    fields = {'temperature': T[i, j], 'weak_zone': A[i, j], 'layer': layer[i, j]}
-    return mesh, gx, gz, fields, make_surface(c)
+    return mesh, gx, gz, fields_on_mesh(c, mesh, gx, gz), make_surface(c)
+
+
+def weak_zone_windows(c, surface):
+    """[(title, x0, x1, depth)] of the plate interface and the trailing edge, for plots."""
+    wz, tr, W, D = _resolve(c), c['slab']['trench_position'], c['domain']['width'], c['domain']['depth']
+    out = []
+    if wz['interface']:
+        line = interface_line(c, surface)[-1]
+        out.append(('Plate interface', max(0.0, tr - 60.0), min(W, max(tr + 200.0, line[0] + 2 * wz['thickness'])),
+                    min(D, 1.5 * wz['depth'])))
+    if wz['trailing_edge']:
+        a, b, z = wz['trailing_edge_position'], wz['trailing_edge_width'], min(D, 1.4 * wz['trailing_edge_depth'])
+        out.append(('Trailing edge of the subducting plate', max(0.0, a - 3 * b), min(W, max(a + 4 * b, a + 1.5 * z)), z))
+    return out
 
 
 def plot(path, c, mesh, gx, gz, fields, surface):
-    """Check plot: temperature with the weak zone (A = 0.5 contour) and the slab top."""
+    """Check plot: temperature, and the weak-zone fraction at the plate interface and the trailing edge."""
     import matplotlib
     matplotlib.use('Agg')
     import matplotlib.pyplot as plt
-    xs = np.empty(2 * len(gx) - 1)
-    xs[0::2], xs[1::2] = gx, 0.5 * (gx[:-1] + gx[1:])
-    zs = np.empty(2 * len(gz) - 1)
-    zs[0::2], zs[1::2] = gz, 0.5 * (gz[:-1] + gz[1:])
+    xs, zs = halve(gx), halve(gz)
     T, A, _ = fields_on_grid(c, xs, zs)
-    W, D = c['domain']['width'], c['domain']['depth']
-    tr = c['slab']['trench_position']
-    zx0, zx1 = max(0.0, tr - 400.0), min(W, tr + 800.0)
+    W, D, tr = c['domain']['width'], c['domain']['depth'], c['slab']['trench_position']
     zd = min(D, max(400.0, 1.3 * surface.tip[1]))
-    fig, axs = plt.subplots(2, 1, figsize=(7.2, 7.4), gridspec_kw={'height_ratios': [1.0, 1.0]})
-    for ax, (x0, x1, d1), title in ((axs[0], (zx0, zx1, zd), 'Trench region'),
-                                    (axs[1], (0.0, W, D), 'Whole section')):
-        im = ax.pcolormesh(xs, zs, T.T, shading='nearest', cmap='RdYlBu_r', rasterized=True)
-        ax.contour(xs, zs, A.T, levels=[0.5], colors='k', linewidths=0.8)
-        v = surface.v
-        ax.plot(v[:, 0], v[:, 1], color='w', lw=0.6, ls='--')
-        ax.set_xlim(x0, x1)
-        ax.set_ylim(d1, 0)
-        ax.set_aspect('equal')
-        ax.set_xlabel('Distance (km)')
-        ax.set_ylabel('Depth (km)')
-        ax.set_title(title, loc='left', fontsize=9)
-        cb = fig.colorbar(im, ax=ax, shrink=0.9, pad=0.04)
-        cb.set_label('Temperature (\u00b0C)')
-    fig.suptitle('Initial state. Black line: weak zones (A = 0.5); dashed: top of the subducting plate',
-                 fontsize=9, x=0.02, ha='left')
-    fig.tight_layout()
-    fig.savefig(path, dpi=200, bbox_inches='tight')
+    views = [(T.T, title, box) for title, box in (('Whole section', (0.0, W, D)),
+                                                  ('Trench region', (max(0.0, tr - 400.0), min(W, tr + 800.0), zd)))]
+    n = len(views)
+    for title, x0, x1, d in weak_zone_windows(c, surface):           # finer than the mesh: the field itself
+        xw, zw = np.linspace(x0, x1, 500), np.linspace(0.0, d, 300)
+        A = fields_at(c, *np.meshgrid(xw, zw, indexing='ij'), surface)[1].reshape(500, 300)
+        views.append((A.T, title, (x0, x1, d), xw, zw))
+    fig, axs = plt.subplots(len(views), 1, figsize=(7.2, 2.9 * len(views)), layout='constrained')
+    for i, (ax, (F, title, (x0, x1, d1), *grid)) in enumerate(zip(axs, views)):
+        kw = dict(cmap='RdYlBu_r') if i < n else dict(cmap='magma_r', vmin=0.0, vmax=1.0)
+        im = ax.pcolormesh(*(grid or (xs, zs)), F, shading='nearest', rasterized=True, **kw)
+        ax.plot(*surface.v.T, color='w' if i < n else '0.4', lw=0.8, ls='--')
+        ax.set(xlim=(x0, x1), ylim=(d1, 0), aspect='equal', xlabel='Distance (km)', ylabel='Depth (km)')
+        ax.set_title(f'{chr(97 + i)}  {title}', loc='left', fontsize=9)
+        fig.colorbar(im, ax=ax, pad=0.02, label='Temperature (\u00b0C)' if i < n else 'Weak-zone fraction A')
+    fig.suptitle('Initial state. Dashed: top of the subducting plate', fontsize=9, x=0.02, ha='left')
+    fig.savefig(path, dpi=200)
     plt.close(fig)
     return path

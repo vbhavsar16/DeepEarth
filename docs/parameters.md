@@ -40,6 +40,7 @@ Mesh resolution and element type.
 | `fine_x_min` | auto | km | subduction_ic | Left end of the refined band in x. auto: 200 km left of the trench. |
 | `fine_x_max` | auto | km | subduction_ic | Right end of the refined band in x. auto: 800 km right of the trench. |
 | `fine_depth` | 400 | km | subduction_ic | Cells are fine_size thick above this depth. |
+| `trailing_edge_size` | auto | km | subduction_ic | Cell size across the weak layer at the trailing edge of the subducting plate. auto: a fifth of its width. |
 | `grading_rate` | 0.1 |  | subduction_ic | Outside the refined region the cell size grows by this many km per km of distance (up to coarse_size). |
 | `partitioning` | auto |  | all | How the mesh is shared by MPI processes. distributed: a coarse mesh is built on process 0, partitioned by DMPlex and refined in parallel, so each process stores only its part. replicated: every process stores the whole mesh; assembly and solves are still parallel. auto: distributed on more than one process, replicated on one. Choices: auto, distributed, replicated. |
 
@@ -95,12 +96,14 @@ Weak zones, written as a fraction A from 1 inside to 0 outside (model subduction
 
 | Parameter | Default | Units | Models | Description |
 |---|---|---|---|---|
-| `interface` | True |  | subduction_ic | A weak zone above the slab top (the plate interface), from the trench down to depth. |
-| `thickness` | 25 | km | subduction_ic | Thickness of the interface weak zone, measured normal to the slab top. |
-| `depth` | 105 | km | subduction_ic | Deepest extent of the interface weak zone. |
-| `transition` | 2.5 | km | subduction_ic | Width of the smooth (tanh) edge of every weak zone; 0: sharp. |
-| `trailing_edge` | True |  | subduction_ic | A vertical weak layer through the subducting plate near its trailing edge, which frees the plate from the left side of the domain. |
-| `trailing_edge_position` | 500 | km | subduction_ic | x of the left side of the trailing-edge weak layer. |
+| `interface` | True |  | subduction_ic | A weak zone along the plate interface, from the surface down to depth. |
+| `placement` | centered |  | subduction_ic | centered: the middle line of the interface zone is the slab top. above: the zone lies on the slab top, in the overriding plate. Choices: centered, above. |
+| `thickness` | 25 | km | subduction_ic | Full thickness of the interface weak zone. |
+| `depth` | 105 | km | subduction_ic | Depth to which the middle line of the interface zone runs. The end is rounded. |
+| `profile` | sigma |  | subduction_ic | Weak-zone fraction A against the distance r from the middle line of a zone of half-width a (at the left wall: its full width). sigma: 1 - x^2 (3 - 2x), x = r / a, 0 beyond (Jadamec et al. 2012). gaussian: 1 up to a, then exp(-(r - a)^2 / (2 a^2)) (Alisic et al. 2012). plateau: 1 up to a, with an edge smoothed over transition. Choices: sigma, gaussian, plateau. |
+| `transition` | 2.5 | km | subduction_ic | Width of the smooth (tanh) edge for profile plateau; 0: sharp. |
+| `trailing_edge` | True |  | subduction_ic | A vertical weak layer through the subducting plate at its trailing edge, which frees the plate from the left side of the domain. |
+| `trailing_edge_position` | 0 | km | subduction_ic | x of the left side of the trailing-edge weak layer. 0: the layer lies against the left wall. |
 | `trailing_edge_width` | 25 | km | subduction_ic | Width of the trailing-edge weak layer. |
 | `trailing_edge_depth` | auto | km | subduction_ic | Depth of the trailing-edge weak layer. auto: thermal.plate_thickness. |
 

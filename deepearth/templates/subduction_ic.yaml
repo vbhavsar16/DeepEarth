@@ -33,11 +33,12 @@ thermal:
   smoothing: 0.0            # km (Gaussian), 0 = none
 weak_zone:
   interface: true
-  thickness: 25.0           # km, above the slab top
+  placement: centered       # on the slab top, or above it
+  thickness: 25.0           # km
   depth: 105.0              # km
-  transition: 2.5           # km
+  profile: sigma            # 1 on the middle line, falling smoothly to 0; or gaussian, plateau
   trailing_edge: true
-  trailing_edge_position: 500.0
+  trailing_edge_position: 0.0   # km; 0: against the left wall
   trailing_edge_width: 25.0
 output:
   directory: output

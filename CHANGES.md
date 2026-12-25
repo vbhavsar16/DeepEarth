@@ -5,6 +5,14 @@ MINOR release adds features without breaking input files, and a MAJOR release
 may change them (listed here under "Breaking").  The version is set in
 `deepearth/__init__.py`.
 
+## Unreleased
+
+- `subduction_ic`: corrected weak zones. The trailing-edge weak layer now lies against the left wall by default
+  (`weak_zone.trailing_edge_position: 0`, was 500 km), and the plate interface is a band of uniform thickness along the slab
+  top with a rounded end. New options `weak_zone.placement` (centered, above) and `weak_zone.profile` (sigma, gaussian,
+  plateau), and `mesh.trailing_edge_size` for the cells across the trailing-edge layer. The check plot shows the weak-zone
+  field. `placement: above`, `profile: plateau` and `trailing_edge_position: 500` come closest to the zones of 1.1.0.
+
 ## 1.1.0 (2026-12-22)
 
 Archived on Zenodo (<https://doi.org/10.5281/zenodo.25544324>). Input files for 1.0.0 run

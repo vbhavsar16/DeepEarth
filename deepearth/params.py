@@ -201,6 +201,9 @@ SCHEMA = {
                         'km', models=SUBIC, allow=('auto',)),
         'fine_depth': P('float', 400.0, 'Cells are fine_size thick above this depth.', 'km', models=SUBIC,
                         minimum=0.0),
+        'trailing_edge_size': P('float', 'auto', 'Cell size across the weak layer at the trailing edge of the '
+                                'subducting plate. auto: a fifth of its width.', 'km', models=SUBIC, allow=('auto',),
+                                positive=True),
         'grading_rate': P('float', 0.1, 'Outside the refined region the cell size grows by this many km per km '
                           'of distance (up to coarse_size).', models=SUBIC, minimum=0.0),
         'partitioning': P('str', 'auto', 'How the mesh is shared by MPI processes. distributed: a coarse mesh '
@@ -258,18 +261,25 @@ SCHEMA = {
         'overriding_age': P('float', 30.0, 'Age of the overriding plate.', 'Myr', models=SUBIC, minimum=0.0),
     },
     'weak_zone': {
-        'interface': P('bool', True, 'A weak zone above the slab top (the plate interface), from the trench '
-                       'down to depth.', models=SUBIC),
-        'thickness': P('float', 25.0, 'Thickness of the interface weak zone, measured normal to the slab top.',
-                       'km', models=SUBIC, positive=True),
-        'depth': P('float', 105.0, 'Deepest extent of the interface weak zone.', 'km', models=SUBIC,
-                   positive=True),
-        'transition': P('float', 2.5, 'Width of the smooth (tanh) edge of every weak zone; 0: sharp.', 'km',
+        'interface': P('bool', True, 'A weak zone along the plate interface, from the surface down to depth.',
+                       models=SUBIC),
+        'placement': P('str', 'centered', 'centered: the middle line of the interface zone is the slab top. above: the '
+                       'zone lies on the slab top, in the overriding plate.', choices=('centered', 'above'),
+                       models=SUBIC),
+        'thickness': P('float', 25.0, 'Full thickness of the interface weak zone.', 'km', models=SUBIC, positive=True),
+        'depth': P('float', 105.0, 'Depth to which the middle line of the interface zone runs. The end is rounded.',
+                   'km', models=SUBIC, positive=True),
+        'profile': P('str', 'sigma', 'Weak-zone fraction A against the distance r from the middle line of a zone of '
+                     'half-width a (at the left wall: its full width). sigma: 1 - x^2 (3 - 2x), x = r / a, 0 beyond '
+                     '(Jadamec et al. 2012). gaussian: 1 up to a, then exp(-(r - a)^2 / (2 a^2)) (Alisic et al. 2012). '
+                     'plateau: 1 up to a, with an edge smoothed over transition.',
+                     choices=('sigma', 'gaussian', 'plateau'), models=SUBIC),
+        'transition': P('float', 2.5, 'Width of the smooth (tanh) edge for profile plateau; 0: sharp.', 'km',
                         models=SUBIC, minimum=0.0),
-        'trailing_edge': P('bool', True, 'A vertical weak layer through the subducting plate near its trailing '
+        'trailing_edge': P('bool', True, 'A vertical weak layer through the subducting plate at its trailing '
                            'edge, which frees the plate from the left side of the domain.', models=SUBIC),
-        'trailing_edge_position': P('float', 500.0, 'x of the left side of the trailing-edge weak layer.', 'km',
-                                    models=SUBIC, minimum=0.0),
+        'trailing_edge_position': P('float', 0.0, 'x of the left side of the trailing-edge weak layer. 0: the '
+                                    'layer lies against the left wall.', 'km', models=SUBIC, minimum=0.0),
         'trailing_edge_width': P('float', 25.0, 'Width of the trailing-edge weak layer.', 'km', models=SUBIC,
                                  positive=True),
         'trailing_edge_depth': P('float', 'auto', 'Depth of the trailing-edge weak layer. auto: '

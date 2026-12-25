@@ -106,25 +106,43 @@ def test_top_warming_and_adiabat():
     assert abs(T - (2.0 * 150.0 + 0.5 * 150.0)) < 1e-3
 
 
-def test_weak_zones():
-    c = _cfg()
-    wz, trench = c['weak_zone'], c['slab']['trench_position']
+@pytest.mark.parametrize('placement, middle', [('centered', 0.0), ('above', 12.5)])
+def test_interface_zone_is_a_band_of_uniform_width(placement, middle):
+    """Along the whole slab top A = 1 on the middle line and 0 beyond half the thickness; the lower end is rounded."""
+    c = _cfg(weak_zone={'placement': placement, 'trailing_edge': False})
     s = ic.make_surface(c)
-    ell = 60.0                                                 # along the slab, above 105 km depth
-    i = np.argmin(np.abs(s.ell - ell))
-    t = s.v[i + 1] - s.v[i]
-    t /= np.hypot(*t)
-    up = -np.array([-t[1], t[0]])                              # normal pointing up, into the overriding plate
-    inside = s.v[i] + up * 0.5 * wz['thickness']
-    outside = s.v[i] + up * (wz['thickness'] + 20.0)
-    below = s.v[i] - up * 20.0
-    xt = wz['trailing_edge_position'] + 0.5 * wz['trailing_edge_width']
-    pts = np.array([inside, outside, below, [xt, 50.0], [xt, 300.0], [trench + 50.0, 400.0]])
-    A = ic.fields_at(c, pts[:, 0], pts[:, 1], s)[1]
-    assert A[0] > 0.99 and A[3] > 0.99
-    assert np.all(A[[1, 2, 4, 5]] < 1e-3)
+    i = np.flatnonzero((s.ell > 30.0) & (s.v[:, 1] < 90.0))
+    t = np.gradient(s.v, axis=0)[i]
+    up = np.column_stack([t[:, 1], -t[:, 0]]) / np.hypot(*t.T)[:, None]         # into the overriding plate
+    for off, A in ((0.0, 1.0), (6.25, 0.5), (-6.25, 0.5), (12.6, 0.0), (-12.6, 0.0)):
+        p = s.v[i] + (middle + off) * up
+        p = p[p[:, 1] > 0]
+        assert len(p) > 20 and ic.fields_at(c, *p.T, s)[1] == pytest.approx(A, abs=2e-3)
+    j = np.searchsorted(s.v[:, 1], 105.0)
+    t = (s.v[j] - s.v[j - 1]) / np.hypot(*(s.v[j] - s.v[j - 1]))
+    end = s.v[j - 1] + (105.0 - s.v[j - 1, 1]) / t[1] * t + middle * np.array([t[1], -t[0]])
+    a = np.radians([-80.0, -30.0, 0.0, 45.0, 80.0])
+    around = end + 6.25 * (np.cos(a)[:, None] * t + np.sin(a)[:, None] * np.array([t[1], -t[0]]))
+    assert ic.fields_at(c, *around.T, s)[1] == pytest.approx(0.5, abs=2e-3)
     off = _cfg(weak_zone={'interface': False, 'trailing_edge': False})
-    assert np.all(ic.fields_at(off, pts[:, 0], pts[:, 1])[1] == 0.0)
+    assert np.all(ic.fields_at(off, *s.v.T)[1] == 0.0)
+
+
+def test_trailing_edge_weak_layer_at_the_wall():
+    """By default the layer lies against the left wall, is weakest there and is as deep as the plate."""
+    x = np.array([0.0, 10.0, 25.0, 60.0])
+    s, g = 1.0 - 0.4 ** 2 * 2.2, np.exp(-0.5 * (35.0 / 25.0) ** 2)
+    for profile, A in (('plateau', [1.0, 1.0, 0.5, 0.0]), ('sigma', [1.0, s, 0.0, 0.0]), ('gaussian', [1, 1, 1, g])):
+        c = _cfg(weak_zone={'profile': profile})
+        assert c['weak_zone']['trailing_edge_position'] == 0.0
+        assert ic.fields_at(c, x, 0 * x + 50.0)[1] == pytest.approx(A, abs=1e-4)
+    assert ic.fields_at(_cfg(), [0.0, 0.0, 0.0], [125.0, 137.5, 150.0])[1] == pytest.approx([1.0, 0.5, 0.0])
+
+
+def test_trailing_edge_weak_layer_inside_the_plate():
+    c = _cfg(weak_zone={'trailing_edge_position': 100.0})
+    x = np.array([90.0, 100.0, 106.25, 112.5, 118.75, 125.0, 130.0])
+    assert ic.fields_at(c, x, 0 * x + 50.0)[1] == pytest.approx([0, 0, 0.5, 1, 0.5, 0, 0], abs=1e-6)
 
 
 def test_gaussian_smoothing_keeps_constants_and_lines():
@@ -145,6 +163,17 @@ def test_graded_coordinates():
     band = (g[:-1] >= 400) & (g[1:] <= 500)
     assert np.allclose(h[band], 5.0, rtol=0.02) and h.max() <= 50.0 * 1.02
     assert np.all(np.abs(np.diff(h)) <= 0.1 * h[1:] * 15)        # grows smoothly
+
+
+def test_mesh_resolves_the_trailing_edge_weak_layer():
+    c = params.validate({'model': 'subduction_ic', 'weak_zone': {'trailing_edge_position': 100.0}})
+    gx, _ = ic.mesh_coords(c)
+    h = np.diff(gx)
+    in_layer = (gx[1:] > 100.0) & (gx[:-1] < 125.0)
+    assert h[in_layer].max() < 6.0
+    c['weak_zone']['trailing_edge'] = False
+    gx, _ = ic.mesh_coords(c)
+    assert np.diff(gx)[0] > 20.0
 
 
 # ---- input checks and a run -------------------------------------------------------
